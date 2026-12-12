@@ -1,0 +1,50 @@
+# Environment variables (keep secrets out of Git, but allow template)
+.env
+.env.*
+!.env.example
+
+# Python virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python cache and build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+build/
+develop-eggs/
+dist/
+eggs/
+.eggs/
+
+# Pytest & tool caches
+.pytest_cache/
+.cache/
+.coverage
+htmlcov/
+
+# Node & future React/Vite frontend
+node_modules/
+frontend/dist/
+frontend/build/
+.vite/
+
+# IDE & OS temporary files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Confidential assessment documents
+*.pdf
+*.doc
+*.docx
+*assessment*
+*confidential*
