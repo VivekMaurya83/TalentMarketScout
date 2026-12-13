@@ -1,9 +1,9 @@
 # Talent Market Scout Agent
 
-An evidence-backed talent market research assistant built with **LangGraph**, **LangChain**, **FastAPI**, and **Google Gemini**, using real job postings from the **Adzuna API**.
+An evidence-backed talent market intelligence agent built with **LangGraph**, **LangChain**, **Google Gemini**, and the **Adzuna Jobs API**. It converts natural-language hiring requests into validated, evidence-backed JSON and Markdown talent market reports using real job postings.
 
-> **Status: Phase 3 (Search Planning, Tool Calling & Real Job Retrieval)**  
-> Phases 1–3 are complete and verified: project foundation, structured intake with native human-in-the-loop clarification, LLM search planning, model-driven LangChain `@tool` execution, Adzuna pagination/retries, posting normalization, deduplication, deterministic relevance filtering, and two-stage conditional search broadening. Compensation statistics, LLM skill extraction, final market intelligence reports, FastAPI endpoints, and the React frontend are deferred to Phase 4+.
+> **Status: Phase 4 (Market Analysis, LLM Reliability & Evidence-Backed Reporting)**  
+> Phases 1–4 are complete and verified: foundation & API checks, structured HITL intake (`interrupt` / `Command(resume=...)`), model-driven Adzuna retrieval (`@tool`, `bind_tools`, `title_only`), centralized multi-key Gemini reliability (`llm_manager.py`), batch LLM skill extraction (`>200` postings), deterministic demand/compensation/skill/confidence analytics, evidence validation, and JSON/Markdown report exports. FastAPI routes and the React + Vite frontend are deferred to Phase 5+.
 
 ---
 
@@ -12,11 +12,11 @@ An evidence-backed talent market research assistant built with **LangGraph**, **
 - **Language**: Python 3.11 (`backend/venv`)
 - **Agent Orchestration**: LangGraph (`langgraph==1.3.3` with `StateGraph`, `interrupt()`, `Command(resume=...)`, `InMemorySaver`, conditional edges)
 - **LLM Integration**: LangChain (`langchain==1.6.0`, `langchain-google-genai==4.6.0`)
-- **LLM Provider**: Google Gemini (`gemini-3.8-flash`, process-cached client)
+- **LLM Provider**: Google Gemini (`gemini-3.8-flash` primary, optional verified `GEMINI_FALLBACK_MODEL`)
 - **Jobs Data Provider**: Adzuna REST API via `httpx`
-- **Configuration & Validation**: Pydantic v2 + Pydantic Settings + `python-dotenv`
-- **Testing**: `pytest` (44 deterministic automated tests)
-- **Planned Stack** *(Phase 4+)*: FastAPI + Uvicorn, React + Vite
+- **Validation & Analytics**: Pydantic v2 + Pydantic Settings + deterministic Python statistics
+- **Testing**: `pytest` (59 deterministic automated tests)
+- **Planned Stack** *(Phase 5+)*: FastAPI + Uvicorn, React + Vite
 
 ---
 
@@ -26,123 +26,129 @@ An evidence-backed talent market research assistant built with **LangGraph**, **
 TalentMarketScout/
 ├── backend/
 │   ├── app/
-│   │   ├── __init__.py
-│   │   ├── config.py                      # Settings & search/HTTP resource budgets
+│   │   ├── config.py                      # Settings, multi-key parsing, search & analysis budgets
 │   │   ├── agent/
-│   │   │   ├── __init__.py
 │   │   │   ├── state.py                   # ScoutState (TypedDict) & state helpers
-│   │   │   ├── routing.py                 # Deterministic intake & retrieval routing
-│   │   │   ├── graph.py                   # build_intake_graph & build_scout_graph
+│   │   │   ├── routing.py                 # Deterministic intake, retrieval, & analysis routing
+│   │   │   ├── graph.py                   # build_intake_graph, build_retrieval_graph, build_scout_graph
 │   │   │   └── nodes/
-│   │   │       ├── __init__.py
-│   │   │       ├── intake.py              # intake_request (structured output + retry)
-│   │   │       ├── clarification.py       # clarify_request (LangGraph interrupt)
-│   │   │       ├── planning.py            # plan_search (LLM + exact-role fallback)
+│   │   │       ├── intake.py              # intake_request (structured extraction + retry)
+│   │   │       ├── clarification.py       # clarify_request (LangGraph native interrupt)
+│   │   │       ├── planning.py            # plan_search (structured variants + exact-role fallback)
 │   │   │       ├── retrieval.py           # fetch_postings (bind_tools + ToolMessage loop)
-│   │   │       ├── processing.py          # process_postings (normalize/dedup/filter)
-│   │   │       └── broadening.py          # broaden_search (2-stage bounded expansion)
+│   │   │       ├── processing.py          # process_postings (normalize, dedup, filter)
+│   │   │       ├── broadening.py          # broaden_search (2-stage bounded expansion)
+│   │   │       ├── analysis.py            # prepare_analysis & analyse_postings (batch LLM)
+│   │   │       ├── aggregation.py         # aggregate_market_metrics
+│   │   │       ├── reporting.py           # generate_market_brief (structured narrative + fallback)
+│   │   │       └── validation.py          # validate_report (evidence, numerical & secret checks)
 │   │   ├── prompts/
-│   │   │   ├── __init__.py
 │   │   │   ├── intake.py                  # Intake extraction & ambiguity prompt
-│   │   │   └── search.py                  # Search planning prompt
+│   │   │   ├── search.py                  # Search planning prompt
+│   │   │   ├── analysis.py                # Batch skill extraction prompt (anti-injection)
+│   │   │   └── reporting.py               # Grounded MarketBrief narrative prompt
 │   │   ├── schemas/
-│   │   │   ├── __init__.py
 │   │   │   ├── hiring.py                  # HiringRequirements, IntakeResult, ClarificationRecord
 │   │   │   ├── search.py                  # SearchPlan, SearchQuery, SearchExecutionRecord
-│   │   │   └── posting.py                 # NormalizedJobPosting
+│   │   │   ├── posting.py                 # NormalizedJobPosting
+│   │   │   ├── analysis.py                # PostingAnalysis, DemandMetrics, CompensationMetrics, SkillMetrics, MarketMetrics
+│   │   │   └── report.py                  # MarketBrief, MarketInsight, HiringRecommendations, HiringOutlook, RunNotes
 │   │   ├── services/
-│   │   │   ├── __init__.py
-│   │   │   ├── llm.py                     # Cached Gemini client factory
-│   │   │   ├── adzuna.py                  # HTTPX Adzuna client (pagination + retries)
-│   │   │   └── posting_processor.py       # Normalization, deduplication, relevance filter
+│   │   │   ├── llm.py                     # Cached model discovery & ChatGoogleGenerativeAI factory
+│   │   │   ├── llm_manager.py             # Multi-key GeminiClientManager, backoff retries & failover
+│   │   │   ├── adzuna.py                  # HTTPX Adzuna client (title_only, pagination, retries)
+│   │   │   ├── posting_processor.py       # Normalization, deduplication, deterministic relevance filter
+│   │   │   ├── demand_analyzer.py         # UTC recency & employer demand analytics
+│   │   │   ├── salary_analyzer.py         # Disclosed salary filtering & linear-percentile analytics
+│   │   │   ├── skill_analyzer.py          # Conservative alias normalization & skill aggregation
+│   │   │   ├── confidence.py              # Configurable evidence-based High/Medium/Low tags
+│   │   │   └── report_exporter.py         # JSON & Markdown report renderers + export_report node
 │   │   └── tools/
-│   │       ├── __init__.py
 │   │       └── job_search.py              # @tool search_job_postings factory
 │   ├── scripts/
-│   │   ├── __init__.py
-│   │   ├── test_graph.py                  # Phase 1 standalone LangGraph smoke test
+│   │   ├── test_graph.py                  # Phase 1 standalone smoke test
+│   │   ├── verify_apis.py                 # Phase 1 API verification
 │   │   ├── test_intake.py                 # Phase 2 interactive HITL intake CLI
-│   │   ├── test_retrieval.py              # Phase 3 full scout & retrieval CLI
-│   │   └── verify_apis.py                 # Phase 1 Gemini & Adzuna verification script
-│   ├── tests/
-│   │   ├── __init__.py
-│   │   ├── test_schemas_and_routing.py    # Schema & deterministic routing tests
-│   │   ├── test_intake_graph.py           # Intake & HITL graph tests
-│   │   ├── test_search_planning_and_client.py
-│   │   ├── test_posting_processing.py
-│   │   └── test_scout_graph_and_tools.py
-│   ├── venv/
-│   ├── .env                               # Local secrets (gitignored)
-│   ├── .env.example                       # Configuration template
+│   │   ├── test_retrieval.py              # Phase 3 retrieval-only CLI
+│   │   └── test_market_scout.py           # Phase 4 complete end-to-end CLI
+│   ├── tests/                             # 59 deterministic pytest unit & graph integration tests
+│   ├── .env.example
 │   └── requirements.txt
+├── samples/
+│   ├── data_analyst_bangalore/            # Live default-budget report.json & report.md
+│   └── engineer_texas/                    # Live clarified Austin report.json & report.md
 ├── .gitignore
 └── README.md
 ```
 
 ---
 
-## Phase 3 Architecture
+## Complete Core Graph Architecture
 
 ```text
 START
   -> intake_request
   -> [route_after_intake]
-       |--(needs clarification)--> clarify_request (interrupt / Command resume) --> intake_request
+       |--(clarification)--> clarify_request (interrupt / Command resume) --> intake_request
        |--(clear / limit / failed)--> finalize_intake
             |--(needs_input / failed)--> END
             |--(requirements_ready)--> plan_search
-                 -> fetch_postings (LLM bind_tools + ToolMessage loop)
+                 -> fetch_postings (bind_tools + ToolMessage loop)
                  -> process_postings (normalize + deduplicate + filter)
                  -> [route_after_processing]
-                      |--(relevant_count < min & budget/attempts remain)--> broaden_search --> fetch_postings
-                      |--(enough postings / budget or attempts exhausted)--> finalize_retrieval --> END
+                      |--(relevant < min & attempts/budget remain)--> broaden_search --> fetch_postings
+                      |--(sufficient / exhausted)--> finalize_retrieval
+                           |--(relevant > 0)--> prepare_analysis -> analyse_postings -> aggregate_market_metrics
+                           |--(relevant == 0)--> aggregate_market_metrics
+                           -> generate_market_brief -> validate_report -> export_report -> END
 ```
 
-### Key Phase 3 Mechanisms
+---
 
-1. **Search Planning (`plan_search`)**: Uses Gemini `with_structured_output(SearchPlanLLMOutput)` (1 bounded retry + deterministic exact-role fallback) to propose closely related job-title variants (capped by `SEARCH_MAX_TITLE_VARIANTS=4`). Location, Adzuna-supported country code, seniority, work mode, date window, and posting thresholds are applied deterministically in Python.
-2. **Actual Model-Driven Tool Calling (`fetch_postings` + `@tool search_job_postings`)**:
-   - Binds `search_job_postings` via `llm.bind_tools([search_tool])`.
-   - Gemini emits structured `tool_calls` choosing which approved title queries to execute; Python validates tool names/arguments, prevents duplicate identical calls, enforces `SEARCH_MAX_HTTP_ATTEMPTS`, executes Adzuna pagination, stores full raw postings in `ScoutState`, and feeds **only compact JSON summaries** back in `ToolMessage(tool_call_id=...)` (never sending hundreds of full descriptions to the LLM).
-   - Includes 1 bounded corrective turn if no tool call is returned and an explicitly tagged deterministic fallback if the model still produces no executable call.
-3. **Adzuna Pagination & Retry Policy (`adzuna.py`)**:
-   - Supports `what`, `where`, `max_days_old`, `sort_by`, `results_per_page` (verified Adzuna max `50`), and page numbers starting at `1`.
-   - Retries up to `ADZUNA_MAX_RETRIES` (`2`) only on transient errors: HTTP `429` (respecting numeric `Retry-After` capped at 10s), HTTP `5xx`, timeouts, and `httpx.RequestError`. Never retries `400`/`401`/`403`/`404` and never exposes `app_id` or `app_key`.
-   - Every HTTP attempt counts against `SEARCH_MAX_HTTP_ATTEMPTS`.
-4. **Normalization (`posting_processor.py`)**:
-   - Extracts nested `company.display_name`, `location.display_name`, `category.label`, normalizes ISO-8601 timestamps and numeric salaries safely, and parses `salary_is_predicted` without misusing `bool("0")` (`"0"` -> `False`, `"1"` -> `True`, missing/unknown -> `None`).
-   - Infers `currency` and `salary_period` only from explicit Adzuna country conventions when salary fields exist.
-5. **Deduplication**:
-   - Primary key `(source, posting_id)`; conservative fallback fingerprint only when `posting_id` is missing. Distinct IDs with identical title/company/location are never merged. Re-processing from `raw_postings` prevents duplicate double-counting across broadening rounds.
-6. **Deterministic Relevance Filtering**:
-   - Classifies unique postings as `relevant`, `uncertain`, or `irrelevant` using canonical role/title variants, negative occupation guards (e.g., rejecting `Data Entry Operator` for `Data Analyst`), geographical matching (with aliases like `Bangalore`/`Bengaluru`), and explicit `seniority`/`work_mode` constraints (missing work-mode evidence -> `uncertain`, not `relevant`).
-   - Conditional broadening routes on **unique relevant postings**, not raw API totals.
-7. **Two-Stage Conditional Search Broadening (`broaden_search`)**:
-   - Max 2 stages: Stage 1 expands compatible title variants; Stage 2 expands `max_days_old` up to `SEARCH_MAX_DAYS` (`60`). Geography, seniority, and work mode are **never** silently relaxed.
+## Centralized Gemini Reliability & Credential Management
+
+- **Multi-Key & Single-Key Support**:
+  - `GOOGLE_API_KEYS=key1,key2,key3` (comma-separated, whitespace trimmed, empty entries ignored, deduplicated in order, wrapped individually in Pydantic `SecretStr` and labeled non-sensitively as `primary`, `backup_1`, `backup_2`, ...).
+  - Backward-compatible with `GOOGLE_API_KEY=single_key` when `GOOGLE_API_KEYS` is empty.
+- **Caching & Invocation**: `GeminiClientManager` ([llm_manager.py](file:///d:/Random/Plans/Joveo/TalentMarketScout/backend/app/services/llm_manager.py)) caches model discovery per key hash and caches `ChatGoogleGenerativeAI` clients per `(label, model)`. It wraps ordinary invocation, `with_structured_output()`, and `bind_tools()` uniformly.
+- **Retry & Failover Policy**:
+  - **Authentication/permission errors** (`401`/`403`): invalidates that label and fails over to the next eligible backup credential when `LLM_ENABLE_FAILOVER=true`.
+  - **Rate limits & transient errors** (`429` throttling, `5xx`, network/timeouts): retries with bounded exponential backoff (`LLM_RETRY_BASE_DELAY=2` up to `LLM_RETRY_MAX_DELAY=15`) or provider-supplied retry delays up to `LLM_MAX_RETRIES=2`.
+  - **Quota exhaustion**: Does **not** blindly rotate keys on shared project-level `RESOURCE_EXHAUSTED` errors. Uses an explicitly configured and verified `GEMINI_FALLBACK_MODEL` if set; otherwise halts further LLM calls cleanly (`is_quota_exhausted()`) and preserves partial/deterministic outputs.
 
 ---
 
-## Configurable Resource Limits (`backend/.env.example`)
+## Analytics, Validation & Reporting Methodology
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `MAX_CLARIFICATION_ROUNDS` | `2` | Max HITL clarification rounds |
-| `SEARCH_INITIAL_DAYS` | `30` | Initial posting age window (`max_days_old`) |
-| `SEARCH_MAX_DAYS` | `60` | Expanded age window in broadening stage 2 |
-| `SEARCH_MIN_POSTINGS` | `50` | Minimum unique relevant postings target |
-| `SEARCH_TARGET_POSTINGS` | `250` | Desired unique relevant postings target |
-| `SEARCH_MAX_UNIQUE_POSTINGS` | `400` | Upper cap on stored results per query |
-| `SEARCH_RESULTS_PER_PAGE` | `50` | Adzuna page size (provider max 50) |
-| `SEARCH_MAX_TITLE_VARIANTS` | `4` | Max unique title variants in `SearchPlan` |
-| `SEARCH_MAX_BROADENING_ATTEMPTS` | `2` | Max broadening stages |
-| `SEARCH_MAX_HTTP_ATTEMPTS` | `30` | Total Adzuna HTTP budget per run |
-| `SEARCH_MAX_TOOL_ROUNDS` | `3` | Max model tool-calling rounds per retrieval stage |
-| `ADZUNA_TIMEOUT_SECONDS` | `20` | HTTPX timeout per request |
-| `ADZUNA_MAX_RETRIES` | `2` | Retries per page for 429/5xx/network errors |
+### Batch Processing Strategy (`prepare_analysis` & `analyse_postings`)
+- Operates strictly on unique postings classified as `relevant`.
+- Truncates individual descriptions to `ANALYSIS_MAX_DESCRIPTION_CHARS` (`3000`) and packs batches bounded by **both** `ANALYSIS_BATCH_SIZE` (`30` postings) and `ANALYSIS_MAX_BATCH_INPUT_CHARS` (`60000` chars). Collections exceeding 200 relevant postings are processed completely across multiple sequential batches within `ANALYSIS_MAX_LLM_CALLS` (`20`).
+- Job descriptions are isolated inside `<job_descriptions>` tags and treated as untrusted data; unknown/fabricated `posting_id`s and duplicate IDs in LLM responses are rejected.
+
+### Demand Analysis (`demand_analyzer.py`)
+- Computes UTC recency counts for `7`, `14`, and `30` days (plus `60` days when broadened), excluding and disclosing missing, invalid, and future dates.
+- Normalizes employer names conservatively (case and whitespace only; no fuzzy merging).
+
+### Compensation Normalization & Eligibility (`salary_analyzer.py`)
+- **Provider Convention & Limitation**: Adzuna search items provide `salary_min`, `salary_max`, and `salary_is_predicted` (`"0"`/`0` = disclosed, `"1"`/`1` = predicted) without an explicit `salary_period` field; annual figures are inferred only from documented Adzuna country conventions (`currency_source="adzuna_country_convention"`, `salary_period_source="adzuna_country_convention"`). Unverified per-posting period labels are explicitly disclosed as limitations.
+- **Eligibility Rules**: Uses **only** valid employer-disclosed salaries (`salary_is_predicted is False`). Excludes predicted salaries (`True`), unknown prediction flags (`None`), missing bounds, non-finite or non-positive numbers, reversed ranges (`salary_min > salary_max`), unknown/unsupported periods (hourly converted via `2080 hrs/yr` only when `contract_time == "full_time"`), and incompatible currencies.
+- **Percentile Method**: Computes `minimum`, `P25`, `median`, `P75`, and `maximum` over all eligible posting midpoints combined using R-7 linear interpolation (never averaging batch medians). Missing salary evidence produces `null` percentiles (`None`), never `0`.
+
+### Skill Extraction & Alias Normalization (`skill_analyzer.py`)
+- Merges per-posting LLM results across completed batches using a conservative alias map (e.g., `JS -> JavaScript`, `Postgres -> PostgreSQL`, `PowerBI -> Power BI`, `MS Excel -> Microsoft Excel`, `K8s -> Kubernetes`; never merges `Java` with `JavaScript`).
+- Deduplicates skills per posting and computes `frequency = supporting_posting_count / successfully_analysed_postings` (never dividing by raw retrieved counts).
+
+### Confidence Scoring (`confidence.py`)
+- Configurable deterministic tags (`High`, `Medium`, `Low`) governed by `CONFIDENCE_HIGH_MIN_SUPPORT=50`, `CONFIDENCE_MEDIUM_MIN_SUPPORT=20`, `CONFIDENCE_HIGH_MIN_COVERAGE=0.70`, and `CONFIDENCE_MEDIUM_MIN_COVERAGE=0.30`, plus data-quality checks.
+- **Hiring Outlook Policy**: Always directional (`Favourable`, `Competitive`, or `Hard to fill`), capped at `Medium` confidence (never `High`), because Adzuna job postings do not measure candidate supply, applicant volume, or time-to-fill. Confidence tags are heuristic indicators, not statistically calibrated probabilities.
+
+### Evidence Validation & Exports (`validation.py`, `report_exporter.py`)
+- `validate_report` verifies schema conformance, state consistency, valid `supporting_posting_ids`, count bounds, `P25 <= median <= P75`, absence of invented salary bands when disclosed salaries are `0`, and zero secret leakage (preserving Adzuna's public `utm_source=<app_id>` click-through parameter in `redirect_url` while blocking API keys and credential query params).
+- `report_exporter.py` renders machine-readable `report.json` and 11-section `report.md` from the same validated `MarketBrief` object, including Adzuna attribution and permitted `redirect_url` citations without dumping full copyrighted descriptions.
 
 ---
 
-## Running Tests & Verification Commands
+## Running Tests & CLI Commands
 
 Run from the project root (`TalentMarketScout`):
 
@@ -152,39 +158,27 @@ Run from the project root (`TalentMarketScout`):
 .\backend\venv\Scripts\python.exe -m pytest backend\tests -v
 ```
 
-### Phase 3 Interactive Retrieval CLI (Live Gemini + Adzuna)
+### Complete Phase 4 Scout CLI (Live Gemini + Adzuna + JSON/Markdown Export)
 
 ```powershell
 # Default project budgets
-.\backend\venv\Scripts\python.exe .\backend\scripts\test_retrieval.py --request "Data Analyst, Bangalore"
+.\backend\venv\Scripts\python.exe .\backend\scripts\test_market_scout.py --request "Data Analyst, Bangalore" --output-dir samples\data_analyst_bangalore
 
-# Small budget smoke run
-.\backend\venv\Scripts\python.exe .\backend\scripts\test_retrieval.py --request "Engineer, Texas" --min-postings 10 --target-postings 20 --results-per-page 20 --max-http-attempts 8 --max-broadening-attempts 1
+# Ambiguous request with HITL clarification & custom output folder
+.\backend\venv\Scripts\python.exe .\backend\scripts\test_market_scout.py --request "Engineer, Texas" --output-dir samples\engineer_texas
 ```
 
-### Phase 1 & Phase 2 Scripts
+### Sample Reports
 
-```powershell
-.\backend\venv\Scripts\python.exe .\backend\scripts\test_graph.py
-.\backend\venv\Scripts\python.exe .\backend\scripts\verify_apis.py
-.\backend\venv\Scripts\python.exe .\backend\scripts\test_intake.py
-```
+- `Data Analyst, Bangalore` (default-budget live run): [report.json](file:///d:/Random/Plans/Joveo/TalentMarketScout/samples/data_analyst_bangalore/report.json) | [report.md](file:///d:/Random/Plans/Joveo/TalentMarketScout/samples/data_analyst_bangalore/report.md)
+- `Engineer, Texas` -> `Software Engineer, Austin` (live clarified run): [report.json](file:///d:/Random/Plans/Joveo/TalentMarketScout/samples/engineer_texas/report.json) | [report.md](file:///d:/Random/Plans/Joveo/TalentMarketScout/samples/engineer_texas/report.md)
 
 ---
 
-## Phase 3 Verification Snapshot
+## Known Limitations
 
-- **Automated tests**: `44 passed in 3.10s` (`pytest backend\tests -v`, mocked Gemini & `httpx.MockTransport`).
-- **Live small-budget Case A (`Data Analyst, Bangalore`)**: `postings_ready` — `api_total=201`, 1 page / 1 HTTP attempt, `20` raw -> `20` unique -> `20` relevant, `0` broadening attempts.
-- **Live small-budget Case B (`Engineer, Texas` -> resumed with `Software Engineer, Austin`)**: Interrupted at `clarify_request` (`pending_interrupts=1`), resumed via `Command(resume="Software Engineer, Austin")` with same `thread_id`, executed initial search (`api_total=1029`, 20 raw) + broadening stage 1 (`api_total=234`, 20 raw) -> `40` raw, `38` unique (`2` duplicates), `8` relevant, `30` irrelevant, `2` HTTP attempts, status `postings_ready_with_limitations`.
-- **Live default-budget Case A (`Data Analyst, Bangalore`, `min=50, target=250, per_page=50`)**: Fetched `201` raw postings across `5` pages (`5` HTTP attempts) -> `201` unique, `63` relevant, `134` irrelevant, `4` uncertain, `minimum_reached=True`, status `postings_ready` (tool-calling turn 2 hit a Gemini `429 RESOURCE_EXHAUSTED` rate limit, which was handled gracefully without losing retrieved data).
-
----
-
-## Current Limitations (Phase 3)
-
-- **Observed hiring activity, not total labour market**: Adzuna postings reflect advertised online job listings on Adzuna, not the entire labour market or measured candidate supply.
-- **Incomplete or estimated provider fields**: Descriptions, companies, locations, and salaries may be missing, truncated, or provider-predicted (`salary_is_predicted=True`).
-- **Strict constraint preservation**: Geography (`location`, `country_code`) and explicit `seniority`/`work_mode` constraints are never silently broadened.
-- **In-memory checkpoints only**: `InMemorySaver` checkpoints do not survive process restarts.
-- **Phase 4 features not implemented yet**: Compensation statistics, LLM skill extraction, final market intelligence reports, FastAPI endpoints, and the React frontend are planned for Phase 4+.
+- **Advertised hiring activity only**: Observed Adzuna postings do not directly measure candidate supply, passive talent pools, or total labour market demand.
+- **Provider salary & description gaps**: Adzuna search items lack an explicit `salary_period` field (annualized by documented country convention), and many listings omit salaries or rely on `salary_is_predicted=True`.
+- **In-memory checkpoints**: `InMemorySaver` checkpoints live in process memory and do not survive process restarts.
+- **Unverified provider conventions & heuristic confidence**: Confidence tags (`High`/`Medium`/`Low`) are deterministic evidence-quality heuristics, not statistically calibrated probabilities.
+- **No REST API or UI yet**: FastAPI endpoints and the React + Vite frontend are deferred to Phase 5+.

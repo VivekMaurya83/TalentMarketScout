@@ -11,26 +11,37 @@ from app.agent.state import ScoutState, merge_unique_items
 from app.config import Settings, get_settings
 from app.schemas.search import SearchPlan
 from app.services.adzuna import AdzunaPaginatedResponse, search_jobs_paginated
-from app.services.llm import get_gemini_llm
+from app.services.llm_manager import GeminiClientManager, get_llm_manager
 from app.tools.job_search import JobSearchToolArgs, build_search_job_postings_tool
 
 RETRIEVAL_SYSTEM_PROMPT = """You are orchestrating real job-posting retrieval using the `search_job_postings` tool.
 
 RULES:
-1. Choose appropriate queries from the approved `title_variants` in the SearchPlan.
-2. Call `search_job_postings` with structured tool arguments (`title_query`, optional `max_days_old`, optional `sort_by`).
-3. Do NOT repeat an already-executed `(title_query, max_days_old)` pair unless `max_days_old` increased during broadening.
-4. Respect the remaining HTTP attempt budget. Once you have retrieved sufficient postings from the approved title variants or the budget is low, stop calling tools and summarize briefly.
-5. Never invent job postings or statistics.
+1. Choose appropriate queries from the stage-approved `title_variants` in the SearchPlan.
+2. Call `search_job_postings` with structured tool arguments (`title_query`, optional `max_days_old`, and `sort_by="relevance"` unless another sort is strictly needed).
+3. Prefer `sort_by="relevance"` so title-focused matches are prioritized.
+4. Do NOT repeat an already-executed `(title_query, max_days_old)` pair unless `max_days_old` increased during broadening.
+5. Respect the remaining HTTP attempt budget. Once you have executed the stage-approved queries or retrieved sufficient postings, stop calling tools.
+6. Never invent job postings or statistics.
 """
 
 
-def _query_signature(title_query: str, max_days_old: Optional[int], sort_by: Optional[str]) -> tuple[str, Optional[int], Optional[str]]:
-    return (" ".join(title_query.strip().lower().split()), max_days_old, sort_by)
+def _query_signature(
+    title_query: str,
+    max_days_old: Optional[int],
+    sort_by: Optional[str],
+) -> tuple[str, Optional[int], str]:
+    return (
+        " ".join(title_query.strip().lower().split()),
+        max_days_old,
+        sort_by or "relevance",
+    )
 
 
-def _existing_signatures(search_history: list[dict[str, Any]]) -> set[tuple[str, Optional[int], Optional[str]]]:
-    sigs: set[tuple[str, Optional[int], Optional[str]]] = set()
+def _existing_signatures(
+    search_history: list[dict[str, Any]],
+) -> set[tuple[str, Optional[int], str]]:
+    sigs: set[tuple[str, Optional[int], str]] = set()
     for record in search_history:
         q = record.get("query") or {}
         keyword = str(q.get("keyword", "")).strip()
@@ -41,6 +52,7 @@ def _existing_signatures(search_history: list[dict[str, Any]]) -> set[tuple[str,
 
 def _build_retrieval_messages(
     plan: SearchPlan,
+    stage_variants: list[str],
     search_history: list[dict[str, Any]],
     budget_remaining: int,
     stage: str,
@@ -57,7 +69,7 @@ def _build_retrieval_messages(
     ]
     plan_payload = {
         "canonical_role": plan.canonical_role,
-        "approved_title_variants": plan.title_variants,
+        "stage_approved_title_variants": stage_variants,
         "location": plan.location,
         "country_code": plan.country_code,
         "search_window_days": plan.search_window_days,
@@ -67,10 +79,10 @@ def _build_retrieval_messages(
     human_text = (
         f"Stage: {stage}\n"
         f"Remaining HTTP attempt budget: {budget_remaining}\n\n"
-        f"Approved SearchPlan:\n{json.dumps(plan_payload, indent=2)}\n\n"
+        f"Approved SearchPlan for this stage:\n{json.dumps(plan_payload, indent=2)}\n\n"
         f"Already executed queries (do not repeat identical ones):\n"
         f"{json.dumps(executed_brief, indent=2)}\n\n"
-        "Invoke `search_job_postings` for the highest-priority unexecuted approved title variant(s)."
+        "Invoke `search_job_postings` (with sort_by='relevance') for the unexecuted stage-approved title variant(s)."
     )
     return [
         SystemMessage(content=RETRIEVAL_SYSTEM_PROMPT),
@@ -81,6 +93,7 @@ def _build_retrieval_messages(
 def fetch_postings(
     state: ScoutState,
     llm: Optional[Any] = None,
+    llm_manager: Optional[GeminiClientManager] = None,
     settings: Optional[Settings] = None,
     adzuna_paginated_fn: Callable[..., AdzunaPaginatedResponse] = search_jobs_paginated,
 ) -> dict[str, Any]:
@@ -120,6 +133,10 @@ def fetch_postings(
         }
 
     stage = "initial" if broadening_attempts == 0 else f"broadening_{broadening_attempts}"
+    # Reserve alternative title variants for broadening stage 1 so initial search
+    # focuses on the canonical role and broadening stays meaningful.
+    stage_variants = plan.title_variants[:1] if broadening_attempts == 0 else list(plan.title_variants)
+
     runtime: dict[str, Any] = {
         "raw_postings": [],
         "search_history": [],
@@ -139,17 +156,20 @@ def fetch_postings(
     new_warnings: list[str] = []
     searches_run_this_stage = 0
 
-    try:
-        client = llm if llm is not None else get_gemini_llm()
-        tool_llm = client.bind_tools([search_tool])
-    except Exception as exc:
-        safe_err = _sanitize_error_message(exc)
-        new_warnings.append(f"Could not bind Gemini tool client ({safe_err}); using deterministic fallback.")
-        tool_llm = None
+    manager = (
+        llm_manager
+        if llm_manager is not None
+        else (
+            GeminiClientManager(settings=cfg, injected_llm=llm)
+            if llm is not None
+            else get_llm_manager(cfg)
+        )
+    )
 
-    if tool_llm is not None:
+    if not manager.is_quota_exhausted():
         conversation: list[BaseMessage] = _build_retrieval_messages(
             plan=plan,
+            stage_variants=stage_variants,
             search_history=prior_history,
             budget_remaining=budget_remaining,
             stage=stage,
@@ -161,14 +181,16 @@ def fetch_postings(
                 new_warnings.append("HTTP attempt budget exhausted during tool loop.")
                 break
 
-            try:
-                ai_msg = tool_llm.invoke(conversation)
-            except Exception as exc:
+            outcome = manager.invoke_with_tools(conversation, [search_tool])
+            new_warnings.extend(outcome.warnings)
+
+            if not outcome.ok or outcome.value is None:
                 new_warnings.append(
-                    f"Model tool-calling turn {round_idx} failed ({_sanitize_error_message(exc)})."
+                    f"Model tool-calling turn {round_idx} failed ({outcome.error or 'unknown error'})."
                 )
                 break
 
+            ai_msg = outcome.value
             if not isinstance(ai_msg, AIMessage):
                 ai_msg = AIMessage(content=str(getattr(ai_msg, "content", "")))
             conversation.append(ai_msg)
@@ -182,7 +204,7 @@ def fetch_postings(
                     HumanMessage(
                         content=(
                             "No tool call was returned. Please invoke `search_job_postings` "
-                            f"with one of the approved title variants: {plan.title_variants}."
+                            f"with one of the stage-approved title variants: {stage_variants}."
                         )
                     )
                 )
@@ -203,6 +225,8 @@ def fetch_postings(
                             "stage": stage,
                             "round": round_idx,
                             "origin": "model_tool_call",
+                            "client_label": outcome.client_label,
+                            "model_used": outcome.model_used,
                             "tool_call_id": call_id,
                             "tool_name": tool_name,
                             "args": raw_args,
@@ -223,6 +247,8 @@ def fetch_postings(
                             "stage": stage,
                             "round": round_idx,
                             "origin": "model_tool_call",
+                            "client_label": outcome.client_label,
+                            "model_used": outcome.model_used,
                             "tool_call_id": call_id,
                             "tool_name": tool_name,
                             "args": raw_args,
@@ -236,7 +262,8 @@ def fetch_postings(
                     if validated_args.max_days_old is not None
                     else plan.search_window_days
                 )
-                sig = _query_signature(validated_args.title_query, effective_days, validated_args.sort_by)
+                effective_sort = validated_args.sort_by or "relevance"
+                sig = _query_signature(validated_args.title_query, effective_days, effective_sort)
                 if sig in executed_sigs:
                     dup_payload = json.dumps(
                         {
@@ -252,6 +279,8 @@ def fetch_postings(
                             "stage": stage,
                             "round": round_idx,
                             "origin": "model_tool_call",
+                            "client_label": outcome.client_label,
+                            "model_used": outcome.model_used,
                             "tool_call_id": call_id,
                             "tool_name": tool_name,
                             "args": validated_args.model_dump(mode="json"),
@@ -270,6 +299,8 @@ def fetch_postings(
                             "stage": stage,
                             "round": round_idx,
                             "origin": "model_tool_call",
+                            "client_label": outcome.client_label,
+                            "model_used": outcome.model_used,
                             "tool_call_id": call_id,
                             "tool_name": tool_name,
                             "args": validated_args.model_dump(mode="json"),
@@ -279,7 +310,9 @@ def fetch_postings(
                     break
 
                 try:
-                    tool_result_str = search_tool.invoke(validated_args.model_dump())
+                    call_payload = validated_args.model_dump()
+                    call_payload["sort_by"] = effective_sort
+                    tool_result_str = search_tool.invoke(call_payload)
                     executed_sigs.add(sig)
                     searches_run_this_stage += 1
                     parsed_summary = json.loads(tool_result_str)
@@ -297,6 +330,8 @@ def fetch_postings(
                         "stage": stage,
                         "round": round_idx,
                         "origin": "model_tool_call",
+                        "client_label": outcome.client_label,
+                        "model_used": outcome.model_used,
                         "tool_call_id": call_id,
                         "tool_name": tool_name,
                         "args": validated_args.model_dump(mode="json"),
@@ -305,19 +340,42 @@ def fetch_postings(
                     }
                 )
 
+            # Avoid extra LLM turns once all stage-approved variants are executed or target met.
+            unexecuted_stage_variants = [
+                v
+                for v in stage_variants
+                if not any(
+                    sig_kw == " ".join(v.lower().split()) and sig_days == plan.search_window_days
+                    for sig_kw, sig_days, _ in executed_sigs
+                )
+            ]
+            if searches_run_this_stage > 0 and (
+                len(runtime["raw_postings"]) >= plan.target_postings
+                or (not unexecuted_stage_variants and len(runtime["raw_postings"]) >= plan.minimum_postings)
+            ):
+                break
+    else:
+        new_warnings.append(
+            "Gemini quota exhausted before retrieval tool-calling; using deterministic query execution."
+        )
+
     # Bounded deterministic fallback ONLY if no new search ran via model tool calls.
     if searches_run_this_stage == 0 and runtime["http_budget_remaining"] > 0:
         fallback_title = next(
             (
                 title
-                for title in plan.title_variants
-                if _query_signature(title, plan.search_window_days, None) not in executed_sigs
+                for title in stage_variants
+                if _query_signature(title, plan.search_window_days, "relevance") not in executed_sigs
             ),
             plan.canonical_role,
         )
-        fallback_sig = _query_signature(fallback_title, plan.search_window_days, None)
+        fallback_sig = _query_signature(fallback_title, plan.search_window_days, "relevance")
         if fallback_sig not in executed_sigs:
-            fallback_args = {"title_query": fallback_title, "max_days_old": plan.search_window_days}
+            fallback_args = {
+                "title_query": fallback_title,
+                "max_days_old": plan.search_window_days,
+                "sort_by": "relevance",
+            }
             tool_result_str = search_tool.invoke(fallback_args)
             parsed_summary = json.loads(tool_result_str)
             new_warnings.append(

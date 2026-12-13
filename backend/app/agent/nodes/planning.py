@@ -2,17 +2,14 @@
 
 from typing import Any, Optional
 
-from pydantic import ValidationError
-
-from app.agent.nodes.intake import _sanitize_error_message
 from app.agent.routing import validate_requirements_dict
 from app.agent.state import ScoutState, consolidate_assumptions, merge_unique_items
 from app.config import Settings, get_settings
 from app.prompts.search import build_search_planning_messages
 from app.schemas.search import SearchPlan, SearchPlanLLMOutput
-from app.services.llm import get_gemini_llm
+from app.services.llm_manager import GeminiClientManager, get_llm_manager
 
-MAX_PLANNING_ATTEMPTS = 2  # Initial attempt + at most 1 bounded retry
+MAX_PLANNING_ATTEMPTS = 2  # Initial attempt + at most 1 bounded schema retry
 
 
 def _build_bounded_title_variants(
@@ -43,6 +40,7 @@ def _build_bounded_title_variants(
 def plan_search(
     state: ScoutState,
     llm: Optional[Any] = None,
+    llm_manager: Optional[GeminiClientManager] = None,
     settings: Optional[Settings] = None,
 ) -> dict[str, Any]:
     """Generate a validated SearchPlan using Gemini structured output with deterministic fallback."""
@@ -73,35 +71,27 @@ def plan_search(
         original_request=state.get("original_request", ""),
     )
 
-    llm_output: Optional[SearchPlanLLMOutput] = None
-    last_error: Optional[Exception] = None
+    manager = (
+        llm_manager
+        if llm_manager is not None
+        else (
+            GeminiClientManager(settings=cfg, injected_llm=llm)
+            if llm is not None
+            else get_llm_manager(cfg)
+        )
+    )
 
-    try:
-        client = llm if llm is not None else get_gemini_llm()
-        structured_llm = client.with_structured_output(SearchPlanLLMOutput)
-        for _ in range(MAX_PLANNING_ATTEMPTS):
-            try:
-                raw = structured_llm.invoke(messages)
-                if raw is None:
-                    raise ValueError("Search planner structured output returned None.")
-                llm_output = (
-                    raw
-                    if isinstance(raw, SearchPlanLLMOutput)
-                    else SearchPlanLLMOutput.model_validate(raw)
-                )
-                break
-            except (ValidationError, ValueError, TypeError) as exc:
-                last_error = exc
-            except Exception as exc:
-                last_error = exc
-    except Exception as exc:
-        last_error = exc
+    outcome = manager.invoke_structured(
+        messages,
+        SearchPlanLLMOutput,
+        max_schema_retries=MAX_PLANNING_ATTEMPTS - 1,
+    )
 
-    new_warnings: list[str] = []
+    new_warnings: list[str] = list(outcome.warnings)
     new_assumptions: list[str] = []
 
-    if llm_output is None:
-        reason = _sanitize_error_message(last_error) if last_error else "unknown error"
+    if not outcome.ok or not isinstance(outcome.value, SearchPlanLLMOutput):
+        reason = outcome.error or "unknown error"
         new_warnings.append(
             f"LLM search planning failed ({reason}); using deterministic exact-role fallback."
         )
@@ -115,6 +105,7 @@ def plan_search(
         ]
         rationale = f"Deterministic exact-role fallback search for '{validated_req.role}'."
     else:
+        llm_output: SearchPlanLLMOutput = outcome.value
         canonical_role = validated_req.role
         title_variants = _build_bounded_title_variants(
             requested_role=validated_req.role,

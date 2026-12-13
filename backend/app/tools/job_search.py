@@ -26,8 +26,8 @@ class JobSearchToolArgs(BaseModel):
         description="Maximum posting age in days; capped by the approved search window.",
     )
     sort_by: Optional[Literal["relevance", "date", "salary"]] = Field(
-        default=None,
-        description="Optional Adzuna sort order: 'relevance', 'date', or 'salary'.",
+        default="relevance",
+        description="Adzuna sort order ('relevance', 'date', or 'salary'). Defaults to 'relevance' for higher title match quality.",
     )
 
     @field_validator("title_query", mode="before")
@@ -57,7 +57,7 @@ def build_search_job_postings_tool(
     def search_job_postings(
         title_query: str,
         max_days_old: Optional[int] = None,
-        sort_by: Optional[Literal["relevance", "date", "salary"]] = None,
+        sort_by: Optional[Literal["relevance", "date", "salary"]] = "relevance",
     ) -> str:
         """Search real job postings on Adzuna for the approved target market.
 
@@ -105,20 +105,23 @@ def build_search_job_postings_tool(
         # Leave headroom for retries/variants while capping per-query page count cleanly.
         max_pages = min(desired_pages, 5, budget_left)
 
+        effective_sort = sort_by or "relevance"
         validated_query = SearchQuery(
             keyword=title_query,
+            title_only=True,
             location=plan.location,
             country_code=plan.country_code,
             max_days_old=effective_days,
             page=1,
             results_per_page=results_per_page,
-            sort_by=sort_by,
+            sort_by=effective_sort,
         )
 
         # AdzunaPaginatedResponse comes from real HTTPX client (or test double).
         res = adzuna_paginated_fn(
             country=validated_query.country_code,
             job_title=validated_query.keyword,
+            title_only=validated_query.keyword,
             location=validated_query.location,
             max_pages=max_pages,
             results_per_page=validated_query.results_per_page,

@@ -70,6 +70,7 @@ def search_jobs(
     results_per_page: int = 5,
     max_days_old: Optional[int] = None,
     sort_by: Optional[str] = None,
+    title_only: Optional[str] = None,
     full_time: Optional[bool] = None,
     part_time: Optional[bool] = None,
     permanent: Optional[bool] = None,
@@ -88,7 +89,8 @@ def search_jobs(
     """
     cfg = settings or get_settings()
     country_code = country.strip().lower()
-    clean_title = job_title.strip()
+    clean_title_only = title_only.strip() if isinstance(title_only, str) else ""
+    clean_title = job_title.strip() or clean_title_only
     clean_location = location.strip()
     effective_timeout = timeout if timeout is not None else cfg.adzuna_timeout_seconds
     effective_retries = max_retries if max_retries is not None else cfg.adzuna_max_retries
@@ -180,7 +182,9 @@ def search_jobs(
         "app_key": app_key,
         "results_per_page": results_per_page,
     }
-    if clean_title:
+    if clean_title_only:
+        params["title_only"] = clean_title_only
+    elif clean_title:
         params["what"] = clean_title
     if clean_location:
         params["where"] = clean_location
@@ -316,6 +320,7 @@ def search_jobs_paginated(
     results_per_page: int = 50,
     max_days_old: Optional[int] = None,
     sort_by: Optional[str] = None,
+    title_only: Optional[str] = None,
     full_time: Optional[bool] = None,
     part_time: Optional[bool] = None,
     permanent: Optional[bool] = None,
@@ -363,6 +368,8 @@ def search_jobs_paginated(
             "settings": cfg,
             "remaining_http_budget": budget_left,
         }
+        if title_only is not None:
+            kwargs["title_only"] = title_only
         if transport is not None:
             kwargs["transport"] = transport
 

@@ -18,7 +18,7 @@ if str(BACKEND_DIR) not in sys.path:
 from langgraph.types import Command
 
 from app.agent.graph import (
-    build_scout_graph,
+    build_retrieval_graph,
     get_interrupt_payload,
     make_thread_config,
     new_thread_id,
@@ -224,7 +224,7 @@ def main() -> None:
         f"max_broadening={run_settings.search_max_broadening_attempts}"
     )
 
-    app = build_scout_graph(llm=llm, settings=run_settings)
+    app = build_retrieval_graph(llm=llm, settings=run_settings)
     _print_mermaid(app)
 
     request_text = args.request

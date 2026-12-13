@@ -17,6 +17,13 @@ ScoutStatus = Literal[
     "postings_ready",
     "postings_ready_with_limitations",
     "no_postings",
+    "preparing_analysis",
+    "analysing_postings",
+    "aggregating_metrics",
+    "generating_report",
+    "validating_report",
+    "report_ready",
+    "report_ready_with_limitations",
     "failed",
 ]
 
@@ -26,6 +33,7 @@ class ScoutState(TypedDict):
 
     All fields use plain Python primitives, lists, and dicts (via Pydantic's
     model_dump) so LangGraph checkpoints remain serializable and inspectable.
+    Runtime-only objects such as LLM clients and secrets are never stored here.
     """
 
     # Phase 2 intake & clarification fields
@@ -58,6 +66,22 @@ class ScoutState(TypedDict):
     tool_call_history: list[dict[str, Any]]
     retrieval_summary: Optional[dict[str, Any]]
 
+    # Phase 4 analysis, metrics, and reporting fields
+    analysis_batches: list[dict[str, Any]]
+    batch_results: list[dict[str, Any]]
+    analysis_call_count: int
+    analysed_posting_ids: list[str]
+    failed_analysis_posting_ids: list[str]
+    analysis_summary: Optional[dict[str, Any]]
+    demand_metrics: Optional[dict[str, Any]]
+    compensation_metrics: Optional[dict[str, Any]]
+    skill_metrics: Optional[dict[str, Any]]
+    market_metrics: Optional[dict[str, Any]]
+    market_brief: Optional[dict[str, Any]]
+    markdown_report: Optional[str]
+    report_validation: Optional[dict[str, Any]]
+    report_status: Optional[str]
+
 
 def create_initial_state(original_request: str) -> ScoutState:
     """Create an explicitly initialized ScoutState for a new research thread."""
@@ -88,6 +112,20 @@ def create_initial_state(original_request: str) -> ScoutState:
         "http_attempt_count": 0,
         "tool_call_history": [],
         "retrieval_summary": None,
+        "analysis_batches": [],
+        "batch_results": [],
+        "analysis_call_count": 0,
+        "analysed_posting_ids": [],
+        "failed_analysis_posting_ids": [],
+        "analysis_summary": None,
+        "demand_metrics": None,
+        "compensation_metrics": None,
+        "skill_metrics": None,
+        "market_metrics": None,
+        "market_brief": None,
+        "markdown_report": None,
+        "report_validation": None,
+        "report_status": None,
     }
 
 

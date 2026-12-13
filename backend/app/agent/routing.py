@@ -13,6 +13,7 @@ IntakeRouteTarget = Literal["clarify_request", "finalize_intake"]
 PostIntakeFinalizationTarget = Literal["plan_search", "end"]
 PostPlanningTarget = Literal["fetch_postings", "finalize_retrieval"]
 PostProcessingTarget = Literal["broaden_search", "finalize_retrieval"]
+PostRetrievalTarget = Literal["prepare_analysis", "aggregate_market_metrics"]
 
 # Small set of standalone broad role nouns that are materially ambiguous unless
 # qualified (e.g., "Software Engineer") or explicitly confirmed by the user.
@@ -220,3 +221,10 @@ def route_after_processing(
         return "finalize_retrieval"
 
     return "broaden_search"
+
+
+def route_after_retrieval(state: ScoutState) -> PostRetrievalTarget:
+    """Skip LLM batch analysis when zero relevant postings exist."""
+    if int(state.get("relevant_count", 0)) > 0:
+        return "prepare_analysis"
+    return "aggregate_market_metrics"

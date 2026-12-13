@@ -266,3 +266,26 @@ def test_adzuna_5xx_and_timeout_respect_retry_limits_and_budget():
     assert timeout_calls == 3  # 1 initial + 2 retries
     assert "secret-app-id-999" not in (res_timeout.error or "")
     assert "secret-app-key-888" not in (res_timeout.error or "")
+
+
+def test_adzuna_title_only_parameter_sent_cleanly():
+    cfg = _test_settings()
+    captured_params: dict[str, str] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured_params.update(dict(request.url.params))
+        return httpx.Response(200, json={"count": 1, "results": [{"id": "1", "title": "Software Engineer"}]})
+
+    res = search_jobs(
+        country="us",
+        job_title="Software Engineer",
+        title_only="Software Engineer",
+        location="Austin, Texas",
+        sort_by="relevance",
+        settings=cfg,
+        transport=httpx.MockTransport(handler),
+    )
+    assert res.ok is True
+    assert captured_params.get("title_only") == "Software Engineer"
+    assert "what" not in captured_params
+    assert captured_params.get("sort_by") == "relevance"

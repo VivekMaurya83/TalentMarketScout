@@ -1,5 +1,17 @@
 """Pydantic schemas for Talent Market Scout."""
 
+from app.schemas.analysis import (
+    BatchAnalysisLLMOutput,
+    BatchAnalysisResult,
+    CompensationMetrics,
+    ConfidenceLevel,
+    DemandMetrics,
+    EmployerMetric,
+    MarketMetrics,
+    PostingAnalysis,
+    SkillMetric,
+    SkillMetrics,
+)
 from app.schemas.hiring import (
     ClarificationRecord,
     HiringRequirements,
@@ -7,6 +19,18 @@ from app.schemas.hiring import (
     WorkMode,
 )
 from app.schemas.posting import NormalizedJobPosting, RelevanceClassification
+from app.schemas.report import (
+    HiringOutlook,
+    HiringOutlookLabel,
+    HiringRecommendations,
+    MarketBrief,
+    MarketInsight,
+    ReportMetadata,
+    ReportNarrativeLLMOutput,
+    RepresentativeEvidence,
+    RunNotes,
+    SalaryBandRecommendation,
+)
 from app.schemas.search import (
     ADZUNA_SUPPORTED_COUNTRIES,
     SearchExecutionRecord,
@@ -18,15 +42,35 @@ from app.schemas.search import (
 
 __all__ = [
     "ADZUNA_SUPPORTED_COUNTRIES",
+    "BatchAnalysisLLMOutput",
+    "BatchAnalysisResult",
     "ClarificationRecord",
+    "CompensationMetrics",
+    "ConfidenceLevel",
+    "DemandMetrics",
+    "EmployerMetric",
+    "HiringOutlook",
+    "HiringOutlookLabel",
+    "HiringRecommendations",
     "HiringRequirements",
     "IntakeResult",
+    "MarketBrief",
+    "MarketInsight",
+    "MarketMetrics",
     "NormalizedJobPosting",
+    "PostingAnalysis",
     "RelevanceClassification",
+    "ReportMetadata",
+    "ReportNarrativeLLMOutput",
+    "RepresentativeEvidence",
+    "RunNotes",
+    "SalaryBandRecommendation",
     "SearchExecutionRecord",
     "SearchPlan",
     "SearchPlanLLMOutput",
     "SearchQuery",
+    "SkillMetric",
+    "SkillMetrics",
     "WorkMode",
     "is_supported_adzuna_country",
 ]

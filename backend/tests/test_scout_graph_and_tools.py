@@ -12,7 +12,7 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app.agent.graph import (
-    build_scout_graph,
+    build_retrieval_graph,
     get_interrupt_payload,
     make_thread_config,
     resume_scout,
@@ -266,7 +266,7 @@ def test_full_scout_graph_clear_request_terminates_without_broadening():
             results=[_make_posting("1"), _make_posting("2"), _make_posting("3")],
         )
 
-    graph = build_scout_graph(llm=fake_llm, settings=cfg, adzuna_paginated_fn=fake_adzuna)
+    graph = build_retrieval_graph(llm=fake_llm, settings=cfg, adzuna_paginated_fn=fake_adzuna)
     _, res = start_scout(graph, "Data Analyst, Bangalore")
 
     assert res["status"] == "postings_ready"
@@ -345,7 +345,7 @@ def test_full_scout_graph_ambiguous_interrupt_resume_and_broadening_cap():
             results=items,
         )
 
-    graph = build_scout_graph(llm=fake_llm, settings=cfg, adzuna_paginated_fn=fake_adzuna)
+    graph = build_retrieval_graph(llm=fake_llm, settings=cfg, adzuna_paginated_fn=fake_adzuna)
     tid, res1 = start_scout(graph, "Engineer, Texas")
     assert get_interrupt_payload(graph, make_thread_config(tid), res1) is not None
 
@@ -383,7 +383,7 @@ def test_unresolved_ambiguity_stops_before_retrieval_and_zero_postings_handled()
         adzuna_called = True
         raise AssertionError("Adzuna must not be called when intake ends in needs_input.")
 
-    g1 = build_scout_graph(llm=unresolved_llm, max_clarification_rounds=1, settings=cfg, adzuna_paginated_fn=spy_adzuna)
+    g1 = build_retrieval_graph(llm=unresolved_llm, max_clarification_rounds=1, settings=cfg, adzuna_paginated_fn=spy_adzuna)
     tid, r1 = start_scout(g1, "Engineer, Texas")
     assert get_interrupt_payload(g1, make_thread_config(tid), r1) is not None
     r2 = resume_scout(g1, tid, "Not sure")
@@ -424,7 +424,7 @@ def test_unresolved_ambiguity_stops_before_retrieval_and_zero_postings_handled()
             results=[],
         )
 
-    g2 = build_scout_graph(llm=empty_llm, settings=_test_settings(search_max_broadening_attempts=0), adzuna_paginated_fn=empty_adzuna)
+    g2 = build_retrieval_graph(llm=empty_llm, settings=_test_settings(search_max_broadening_attempts=0), adzuna_paginated_fn=empty_adzuna)
     _, r_empty = start_scout(g2, "Data Analyst, Bangalore")
     assert r_empty["status"] == "no_postings"
 
@@ -479,7 +479,7 @@ def test_partial_api_failure_preserves_results_and_budget_exhaustion_stops():
             error="Adzuna API rate limit exceeded (HTTP 429).",
         )
 
-    graph = build_scout_graph(llm=fake_llm, settings=cfg, adzuna_paginated_fn=partial_fail_adzuna)
+    graph = build_retrieval_graph(llm=fake_llm, settings=cfg, adzuna_paginated_fn=partial_fail_adzuna)
     _, res = start_scout(graph, "Data Analyst, Bangalore")
     assert res["status"] == "postings_ready_with_limitations"
     assert res["relevant_count"] == 1
@@ -546,7 +546,7 @@ def test_full_scout_graph_separate_thread_ids_remain_isolated():
             results=[_make_posting(f"{kwargs['country']}-1", kwargs["job_title"], loc)],
         )
 
-    graph = build_scout_graph(llm=fake_llm, settings=cfg, adzuna_paginated_fn=fake_adzuna)
+    graph = build_retrieval_graph(llm=fake_llm, settings=cfg, adzuna_paginated_fn=fake_adzuna)
     tid_a, res_a1 = start_scout(graph, "Engineer, Texas", thread_id="scout-thread-a")
     tid_b, res_b = start_scout(graph, "Data Analyst, Bangalore", thread_id="scout-thread-b")
 

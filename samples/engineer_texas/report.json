@@ -1,0 +1,1268 @@
+{
+  "schema_version": "1.0.0",
+  "metadata": {
+    "schema_version": "1.0.0",
+    "report_id": "brief-9bc2c8f6a8",
+    "generated_at": "2026-12-13T15:40:06.338995Z",
+    "original_request": "Engineer, Texas",
+    "validated_requirements": {
+      "role": "Software Engineer",
+      "location": "Austin, Texas",
+      "country_code": "us",
+      "seniority": null,
+      "work_mode": null,
+      "currency": "USD",
+      "broad_scope_confirmed": false
+    },
+    "data_source": "Adzuna Jobs API",
+    "observation_window_days": 30,
+    "report_status": "report_ready"
+  },
+  "executive_summary": "Analysis of 17 active software engineering job postings in Austin, Texas reveals steady hiring demand across 14 distinct employers, led by organizations including IBM, Jobot, and Oracle. Demand highlights requirements in Artificial Intelligence and C++ (each in 23.5% of listings), alongside wireless communications, Linux, and Python. Based on a provisional sample of 6 disclosed compensation figures, advertised annual salaries reflect a median of $161,500 (IQR $130,462.50–$197,000), though limited sample volume requires metrics to be interpreted directionally.",
+  "hiring_demand": {
+    "relevant_posting_count": 17,
+    "raw_retrieved_count": 40,
+    "unique_retrieved_count": 40,
+    "recent_7_days_count": 9,
+    "recent_14_days_count": 11,
+    "recent_30_days_count": 17,
+    "recent_60_days_count": null,
+    "missing_or_invalid_date_count": 0,
+    "future_date_excluded_count": 0,
+    "distinct_identifiable_employers": 14,
+    "unknown_employer_count": 0,
+    "top_employers": [
+      {
+        "employer": "IBM",
+        "posting_count": 2,
+        "supporting_posting_ids": [
+          "5996272974",
+          "5996272946"
+        ]
+      },
+      {
+        "employer": "Jobot",
+        "posting_count": 2,
+        "supporting_posting_ids": [
+          "5975947797",
+          "5994422570"
+        ]
+      },
+      {
+        "employer": "Oracle",
+        "posting_count": 2,
+        "supporting_posting_ids": [
+          "6001338468",
+          "5997432173"
+        ]
+      },
+      {
+        "employer": "Cinntra Inc",
+        "posting_count": 1,
+        "supporting_posting_ids": [
+          "5970617214"
+        ]
+      },
+      {
+        "employer": "Congensys Corp.",
+        "posting_count": 1,
+        "supporting_posting_ids": [
+          "5989975507"
+        ]
+      },
+      {
+        "employer": "Craftbridge Digital",
+        "posting_count": 1,
+        "supporting_posting_ids": [
+          "5989598975"
+        ]
+      },
+      {
+        "employer": "DataAnnotation",
+        "posting_count": 1,
+        "supporting_posting_ids": [
+          "5995042698"
+        ]
+      },
+      {
+        "employer": "Experis",
+        "posting_count": 1,
+        "supporting_posting_ids": [
+          "5981041986"
+        ]
+      },
+      {
+        "employer": "Goodwill Industries of Central Texas",
+        "posting_count": 1,
+        "supporting_posting_ids": [
+          "5974703648"
+        ]
+      },
+      {
+        "employer": "Judge Group, Inc.",
+        "posting_count": 1,
+        "supporting_posting_ids": [
+          "5978996928"
+        ]
+      }
+    ],
+    "actual_search_window_days": 30,
+    "observation_timestamp": "2026-12-13T15:36:44.914421Z",
+    "target_postings": 20,
+    "minimum_postings": 10,
+    "target_reached": false,
+    "minimum_reached": true,
+    "confidence": "Low",
+    "confidence_rationale": "Low observed demand sample confidence: 17 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium).",
+    "evidence_limitations": [
+      "Observed postings reflect active Adzuna job advertisements only, not total market vacancies or candidate supply."
+    ]
+  },
+  "compensation": {
+    "reporting_currency": "USD",
+    "salary_period": "annual",
+    "total_relevant_postings": 17,
+    "disclosed_salary_count": 6,
+    "usable_disclosed_salary_count": 6,
+    "one_sided_bound_count": 0,
+    "predicted_salary_count": 11,
+    "unknown_prediction_flag_count": 0,
+    "missing_salary_count": 0,
+    "invalid_or_incompatible_salary_count": 0,
+    "disclosure_coverage": 0.3529,
+    "usable_salary_coverage": 0.3529,
+    "median": 161500.0,
+    "p25": 130462.5,
+    "p75": 197000.0,
+    "minimum_observation": 124550.0,
+    "maximum_observation": 230000.0,
+    "confidence": "Low",
+    "confidence_rationale": "Low compensation confidence: 6 supporting postings and 35% coverage (requires >= 20 support and >= 30% coverage for Medium).",
+    "normalization_assumptions": [
+      "Adzuna job search objects omit an explicit pay-period field; annual figures are inferred from verified Adzuna country-endpoint conventions when salary_period is marked 'adzuna_country_convention'."
+    ],
+    "supporting_posting_ids": [
+      "5996272974",
+      "5996272946",
+      "5975947797",
+      "5994422570",
+      "6001338468",
+      "5997432173"
+    ],
+    "limitations": [
+      "Excluded 11 Adzuna-predicted salary posting(s) (salary_is_predicted=True).",
+      "Small disclosed salary sample (6 observation(s)); avoid treating percentile estimates as market-wide benchmarks."
+    ]
+  },
+  "in_demand_skills": {
+    "total_relevant_postings": 17,
+    "eligible_descriptions": 17,
+    "successfully_analysed_postings": 17,
+    "analysis_coverage": 1.0,
+    "failed_or_unanalysed_posting_count": 0,
+    "ranked_skill_metrics": [
+      {
+        "canonical_skill": "Artificial Intelligence",
+        "supporting_posting_count": 4,
+        "frequency": 0.2353,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5981891270",
+          "5995042698",
+          "5996272946",
+          "5996272974"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Artificial Intelligence' confidence: 4 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "C++",
+        "supporting_posting_count": 4,
+        "frequency": 0.2353,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5970617214",
+          "5989975507",
+          "5993735106",
+          "5994422570"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'C++' confidence: 4 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "C",
+        "supporting_posting_count": 3,
+        "frequency": 0.1765,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5970617214",
+          "5989975507",
+          "5993735106"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'C' confidence: 3 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Linux",
+        "supporting_posting_count": 3,
+        "frequency": 0.1765,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5970617214",
+          "5993735106",
+          "5994422570"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Linux' confidence: 3 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Python",
+        "supporting_posting_count": 3,
+        "frequency": 0.1765,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5970617214",
+          "5989975507",
+          "5993735106"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Python' confidence: 3 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Wireless Communication Systems",
+        "supporting_posting_count": 3,
+        "frequency": 0.1765,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5970617214",
+          "5989975507",
+          "5993735106"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Wireless Communication Systems' confidence: 3 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "4G LTE",
+        "supporting_posting_count": 2,
+        "frequency": 0.1176,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5989975507",
+          "5993735106"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill '4G LTE' confidence: 2 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "5G NR",
+        "supporting_posting_count": 2,
+        "frequency": 0.1176,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5989975507",
+          "5993735106"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill '5G NR' confidence: 2 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Cloud-native",
+        "supporting_posting_count": 2,
+        "frequency": 0.1176,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5996272946",
+          "5996272974"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Cloud-native' confidence: 2 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Debugging",
+        "supporting_posting_count": 2,
+        "frequency": 0.1176,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5989598975",
+          "6001338468"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Debugging' confidence: 2 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Distributed Systems",
+        "supporting_posting_count": 2,
+        "frequency": 0.1176,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5981891270",
+          "5997432173"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Distributed Systems' confidence: 2 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "3GPP Protocol Stack",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5989975507"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill '3GPP Protocol Stack' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Algorithms",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5994422570"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Algorithms' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "API Development",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5974703648"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'API Development' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "API Integrations",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5989598975"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'API Integrations' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Application Development",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5974703648"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Application Development' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Automation",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5974703648"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Automation' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Automation Platform Development",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5981041986"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Automation Platform Development' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Automation Scripting",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5989598975"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Automation Scripting' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Back-end Development",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5995042698"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Back-end Development' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Cloud Infrastructure",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5997432173"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Cloud Infrastructure' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Cloud Services",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5974703648"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Cloud Services' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Compute",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5997432173"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Compute' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Data Structures",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5994422570"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Data Structures' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Database",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5997432173"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Database' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Databases",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5974703648"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Databases' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "DevOps",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5995042698"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'DevOps' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "DTLS-SRTP",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5998729150"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'DTLS-SRTP' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Edge Computing",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5981891270"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Edge Computing' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Front-end Development",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5995042698"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Front-end Development' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Full-Stack Architecture",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5975947797"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Full-Stack Architecture' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Full-stack Development",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5995042698"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Full-stack Development' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "IaaS",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5997432173"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'IaaS' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Layer 1 PHY",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5970617214"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Layer 1 PHY' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Layer 2 MAC/RLC/PDCP",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5970617214"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Layer 2 MAC/RLC/PDCP' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Layer 3 RRC/NAS",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5970617214"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Layer 3 RRC/NAS' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Machine Learning",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5995042698"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Machine Learning' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Networking",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5997432173"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Networking' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Operating Systems",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "6001338468"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Operating Systems' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Problem Solving",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5981041986"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Problem Solving' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Protocol Stacks",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5970617214"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Protocol Stacks' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Real-Time Communications",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5998729150"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Real-Time Communications' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "RTP",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5998729150"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'RTP' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Rust",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5994422570"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Rust' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Scalable Web Services",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5981041986"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Scalable Web Services' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "SDET",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5978996928"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'SDET' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "SDP",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5998729150"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'SDP' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Security",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5997432173"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Security' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "SIP",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5998729150"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'SIP' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Software Architecture",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "6001338468"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Software Architecture' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Software Design",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "6001338468"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Software Design' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Software Development",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5978996928"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Software Development' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "SRTP",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5998729150"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'SRTP' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Storage",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5997432173"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Storage' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "System Integration",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5974703648"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'System Integration' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Test Automation",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5978996928"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Test Automation' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Testing",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5989598975"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Testing' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Testing/QA",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "6001338468"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Testing/QA' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "TypeScript",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5975947797"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'TypeScript' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "VoIP",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5998729150"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'VoIP' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "VoIP Signaling",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5998729150"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'VoIP Signaling' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Web Applications",
+        "supporting_posting_count": 1,
+        "frequency": 0.0588,
+        "analysed_posting_denominator": 17,
+        "supporting_posting_ids": [
+          "5989598975"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Web Applications' confidence: 1 supporting postings and 100% coverage (requires >= 20 support and >= 30% coverage for Medium)."
+      }
+    ],
+    "extraction_method": "llm_batch",
+    "limitations": []
+  },
+  "key_insights": [
+    {
+      "insight_text": "Observed hiring demand is distributed across 14 distinct employers with no single company dominating volume; top employers include IBM, Jobot, and Oracle with 2 active postings each.",
+      "category": "demand",
+      "confidence": "Low",
+      "supporting_posting_count": 17,
+      "supporting_posting_ids": [
+        "5996272974",
+        "5996272946",
+        "5975947797",
+        "5994422570",
+        "6001338468",
+        "5997432173"
+      ],
+      "metric_references": [
+        "market_metrics.demand.relevant_posting_count",
+        "market_metrics.demand.distinct_identifiable_employers",
+        "market_metrics.demand.top_employers"
+      ],
+      "limitations": [
+        "Observed postings reflect active Adzuna job advertisements only, not total market vacancies or candidate supply.",
+        "Observed sample (17) reached the minimum threshold (10) but fell short of the target sample (20)."
+      ]
+    },
+    {
+      "insight_text": "Disclosed annual salaries range between $124,550 and $230,000, yielding a median of $161,500 with the middle 50% falling between $130,462.50 and $197,000.00.",
+      "category": "compensation",
+      "confidence": "Low",
+      "supporting_posting_count": 6,
+      "supporting_posting_ids": [
+        "5996272974",
+        "5996272946",
+        "5975947797",
+        "5994422570",
+        "6001338468",
+        "5997432173"
+      ],
+      "metric_references": [
+        "market_metrics.compensation.median",
+        "market_metrics.compensation.p25",
+        "market_metrics.compensation.p75",
+        "market_metrics.compensation.usable_disclosed_salary_count"
+      ],
+      "limitations": [
+        "Sample size is limited to 6 disclosed postings (35.3% disclosure coverage).",
+        "11 job postings with Adzuna-predicted salaries were excluded from compensation benchmarks."
+      ]
+    },
+    {
+      "insight_text": "Artificial Intelligence and C++ represent the top observed technical skills, each appearing in 23.5% (4 postings) of analysed descriptions, followed by Python, Linux, and Wireless Communication Systems (17.6% / 3 postings each).",
+      "category": "skills",
+      "confidence": "Low",
+      "supporting_posting_count": 4,
+      "supporting_posting_ids": [
+        "5981891270",
+        "5995042698",
+        "5996272946",
+        "5996272974"
+      ],
+      "metric_references": [
+        "market_metrics.skills.ranked_skill_metrics"
+      ],
+      "limitations": [
+        "Low supporting count per individual skill due to a 17-posting total sample."
+      ]
+    },
+    {
+      "insight_text": "Salary disclosure transparency in the Austin area is low; only 35.3% (6 of 17) of postings contain verifiable compensation data, while 64.7% rely on portal predictions that were filtered out.",
+      "category": "evidence_quality",
+      "confidence": "Low",
+      "supporting_posting_count": 17,
+      "supporting_posting_ids": [],
+      "metric_references": [
+        "market_metrics.compensation.disclosure_coverage",
+        "market_metrics.compensation.predicted_salary_count",
+        "market_metrics.compensation.usable_disclosed_salary_count"
+      ],
+      "limitations": [
+        "High proportion of missing employer-reported compensation data."
+      ]
+    }
+  ],
+  "hiring_recommendations": {
+    "suggested_job_title": "Software Engineer",
+    "suggested_title_rationale": "Aligns with baseline market demand across tech firms in Austin, capturing both infrastructure and systems engineering variants observed in active postings.",
+    "salary_band": {
+      "status": "provisional",
+      "currency": "USD",
+      "period": "annual",
+      "recommended_min": 130462.5,
+      "recommended_max": 197000.0,
+      "rationale": "Recommended range corresponds to the 25th percentile ($130,462.50) and 75th percentile ($197,000.00) of usable employer-disclosed salaries, with a midpoint median of $161,500.00. This band is provisional due to the limited sample of 6 disclosed postings.",
+      "evidence_references": [
+        "5996272974",
+        "5996272946",
+        "5975947797",
+        "5994422570",
+        "6001338468",
+        "5997432173"
+      ]
+    },
+    "priority_skills": [
+      "Artificial Intelligence",
+      "C++",
+      "Python",
+      "Linux",
+      "Wireless Communication Systems"
+    ],
+    "priority_skills_rationale": "Artificial Intelligence and C++ lead skill demand with 23.5% frequency (4 postings each), supported by Python, Linux, and Wireless Communication Systems at 17.6% (3 postings each), highlighting a focus on systems programming and modern intelligent platforms.",
+    "evidence_references": [
+      "5981891270",
+      "5995042698",
+      "5996272946",
+      "5996272974",
+      "5970617214",
+      "5989975507",
+      "5993735106",
+      "5994422570"
+    ]
+  },
+  "hiring_outlook": {
+    "classification": "Competitive",
+    "is_provisional": true,
+    "rationale": "Observed hiring demand is actively distributed among 14 distinct employers competing for specialized technical skillsets like Artificial Intelligence, wireless protocol engineering, and cloud infrastructure. However, because job board postings do not measure candidate supply or talent availability, this classification reflects directional employer competition rather than definitive talent shortages.",
+    "confidence": "Low",
+    "supporting_posting_count": 17,
+    "evidence_references": [
+      "5996272974",
+      "5996272946",
+      "5975947797",
+      "5994422570",
+      "6001338468",
+      "5997432173"
+    ],
+    "limitations": [
+      "Observed postings reflect active Adzuna job advertisements only, not total market vacancies or candidate supply.",
+      "Total sample size (17 postings) is below the target requirement of 20 postings.",
+      "Compensation insights rely on only 6 disclosed observations."
+    ]
+  },
+  "representative_evidence": [
+    {
+      "posting_id": "5996272974",
+      "title": "Confluent - Staff Software Engineer - Infrastructure",
+      "company": "IBM",
+      "location": "Austin, Travis County",
+      "created_at": "2026-12-09T12:05:45Z",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996272974?se=upSezAr38RGPivxwtai1VA&utm_medium=api&utm_source=ea27221a&v=96E9191A544DCEB7979027C4FDFF5A0AE27FFAC3"
+    },
+    {
+      "posting_id": "5996272946",
+      "title": "Confluent Senior Software Engineer II, Secure Compute",
+      "company": "IBM",
+      "location": "Austin, Travis County",
+      "created_at": "2026-12-09T12:05:44Z",
+      "redirect_url": "https://www.adzuna.com/land/ad/5996272946?se=upSezAr38RGPivxwtai1VA&utm_medium=api&utm_source=ea27221a&v=94B383DE8325A9C39CCF333A8B7EE119C0489865"
+    },
+    {
+      "posting_id": "5975947797",
+      "title": "Software Engineer",
+      "company": "Jobot",
+      "location": "Austin, Travis County",
+      "created_at": "2026-11-23T03:56:45Z",
+      "redirect_url": "https://www.adzuna.com/land/ad/5975947797?se=upSezAr38RGPivxwtai1VA&utm_medium=api&utm_source=ea27221a&v=552896D87FD9D60CFF2150A35E2C623E5F495EBB"
+    },
+    {
+      "posting_id": "5994422570",
+      "title": "Principal Software Engineer",
+      "company": "Jobot",
+      "location": "Austin, Travis County",
+      "created_at": "2026-12-08T05:28:05Z",
+      "redirect_url": "https://www.adzuna.com/land/ad/5994422570?se=upSezAr38RGPivxwtai1VA&utm_medium=api&utm_source=ea27221a&v=63B44792F286656440A774E891C2791392ECF23C"
+    },
+    {
+      "posting_id": "5989975507",
+      "title": "Wireless Software Engineer",
+      "company": "Congensys Corp.",
+      "location": "Bee Cave, Travis County",
+      "created_at": "2026-12-04T15:16:59Z",
+      "redirect_url": "https://www.adzuna.com/land/ad/5989975507?se=upSezAr38RGPivxwtai1VA&utm_medium=api&utm_source=ea27221a&v=91BA12CB8BF56908C76BBE14509DDDABC0A4688E"
+    },
+    {
+      "posting_id": "5993735106",
+      "title": "Wireless Software Engineer",
+      "company": "SIGNin Solutions Inc.",
+      "location": "Bee Cave, Travis County",
+      "created_at": "2026-12-07T17:30:41Z",
+      "redirect_url": "https://www.adzuna.com/land/ad/5993735106?se=upSezAr38RGPivxwtai1VA&utm_medium=api&utm_source=ea27221a&v=C32B515D653F5867B22031DD6F359542E21D593B"
+    },
+    {
+      "posting_id": "5995042698",
+      "title": "Full Stack Software Developer (part-time work from home) - AI Trainer",
+      "company": "DataAnnotation",
+      "location": "Austin, Travis County",
+      "created_at": "2026-12-08T17:52:53Z",
+      "redirect_url": "https://www.adzuna.com/land/ad/5995042698?se=agX9AQv38RGSCe0hnxOY1A&utm_medium=api&utm_source=ea27221a&v=8E6ACE9F92C7F95BEF4851403EB33DDA2C1C4E32"
+    },
+    {
+      "posting_id": "5970617214",
+      "title": "Wireless Software Developer",
+      "company": "Cinntra Inc",
+      "location": "Bee Cave, Travis County",
+      "created_at": "2026-11-18T12:24:45Z",
+      "redirect_url": "https://www.adzuna.com/land/ad/5970617214?se=agX9AQv38RGSCe0hnxOY1A&utm_medium=api&utm_source=ea27221a&v=83D42A3AD8D2E51A35A14F478FB4EE23DFF084A0"
+    },
+    {
+      "posting_id": "5978996928",
+      "title": "SDET- Software Developer Engineer Test - Mid-Level",
+      "company": "Judge Group, Inc.",
+      "location": "Bee Cave, Travis County",
+      "created_at": "2026-11-25T22:25:02Z",
+      "redirect_url": "https://www.adzuna.com/land/ad/5978996928?se=agX9AQv38RGSCe0hnxOY1A&utm_medium=api&utm_source=ea27221a&v=0CACCF685E3C3DAEDCA8AC0F1ED1638FC249CB21"
+    },
+    {
+      "posting_id": "5996877486",
+      "title": "Software Developer 2",
+      "company": "My3Tech",
+      "location": "Dessau, Travis County",
+      "created_at": "2026-12-09T23:11:29Z",
+      "redirect_url": "https://www.adzuna.com/details/5996877486?utm_medium=api&utm_source=ea27221a"
+    }
+  ],
+  "run_notes": {
+    "original_request": "Engineer, Texas",
+    "clarification_history": [
+      {
+        "round_number": 1,
+        "questions": [
+          "What specific type of engineer are you hiring for (e.g., Software Engineer, Data Engineer, Mechanical Engineer)?",
+          "Are you targeting a specific city in Texas (such as Austin, Dallas, or Houston), or statewide across Texas?"
+        ],
+        "answers": "Software Engineer, Austin"
+      }
+    ],
+    "validated_requirements": {
+      "role": "Software Engineer",
+      "location": "Austin, Texas",
+      "country_code": "us",
+      "seniority": null,
+      "work_mode": null,
+      "currency": "USD",
+      "broad_scope_confirmed": false
+    },
+    "search_plan": {
+      "canonical_role": "Software Engineer",
+      "title_variants": [
+        "Software Engineer",
+        "Software Developer",
+        "Full Stack Engineer",
+        "Backend Engineer"
+      ],
+      "search_keywords": [
+        "software development",
+        "programming",
+        "algorithms",
+        "API",
+        "system architecture"
+      ],
+      "location": "Austin, Texas",
+      "country_code": "us",
+      "seniority": null,
+      "work_mode": null,
+      "currency": "USD",
+      "search_window_days": 30,
+      "target_postings": 20,
+      "minimum_postings": 10,
+      "max_unique_postings": 400,
+      "planning_rationale": "Selects common functional equivalents and direct specializations of software engineering to capture relevant market listings.",
+      "assumptions": [
+        "Inferred country 'us' (United States) and currency 'USD' from location 'Texas'.",
+        "Inferred country 'us' and currency 'USD' from location 'Austin, Texas'.",
+        "Updated role to 'Software Engineer' and location to 'Austin, Texas' based on clarification answer.",
+        "Assumes generalist or standard core software development focus since no specific tech stack or domain was mandated."
+      ]
+    },
+    "executed_search_queries": [
+      {
+        "keyword": "Software Engineer",
+        "title_only": true,
+        "location": "Austin, Texas",
+        "country_code": "us",
+        "max_days_old": 30,
+        "page": 1,
+        "results_per_page": 20,
+        "sort_by": "relevance",
+        "full_time": null,
+        "part_time": null,
+        "permanent": null,
+        "contract": null
+      },
+      {
+        "keyword": "Software Developer",
+        "title_only": true,
+        "location": "Austin, Texas",
+        "country_code": "us",
+        "max_days_old": 30,
+        "page": 1,
+        "results_per_page": 20,
+        "sort_by": "relevance",
+        "full_time": null,
+        "part_time": null,
+        "permanent": null,
+        "contract": null
+      }
+    ],
+    "broadening_attempts": 1,
+    "retrieved_posting_counts": {
+      "raw": 40,
+      "unique": 40,
+      "relevant": 17,
+      "irrelevant": 23,
+      "uncertain": 0,
+      "duplicates": 0,
+      "invalid": 0
+    },
+    "relevant_posting_count": 17,
+    "analysed_posting_count": 17,
+    "target_coverage": {
+      "minimum_postings": 10,
+      "target_postings": 20,
+      "minimum_reached": true,
+      "target_reached": false,
+      "http_attempt_count": 2,
+      "retrieval_status": "postings_ready"
+    },
+    "salary_coverage": {
+      "disclosed_salary_count": 6,
+      "usable_disclosed_salary_count": 6,
+      "predicted_salary_count": 11,
+      "disclosure_coverage": 0.3529,
+      "usable_salary_coverage": 0.3529
+    },
+    "assumptions": [
+      "Inferred country 'us' (United States) and currency 'USD' from location 'Texas'.",
+      "Inferred country 'us' and currency 'USD' from location 'Austin, Texas'.",
+      "Updated role to 'Software Engineer' and location to 'Austin, Texas' based on clarification answer.",
+      "Assumes generalist or standard core software development focus since no specific tech stack or domain was mandated.",
+      "Broadening stage 1: targeting additional role-compatible title variants (['Software Developer', 'Full Stack Engineer', 'Backend Engineer']) without changing location or constraints."
+    ],
+    "warnings": [
+      "Relevant postings (6) below minimum (10); executing broadening stage 1 (title variants).",
+      "Minimum relevant posting threshold (10) reached (17), below target (20)."
+    ],
+    "errors": [],
+    "limitations": [
+      "Observed postings reflect active Adzuna job advertisements only, not total market vacancies or candidate supply.",
+      "Excluded 11 Adzuna-predicted salary posting(s) (salary_is_predicted=True).",
+      "Small disclosed salary sample (6 observation(s)); avoid treating percentile estimates as market-wide benchmarks.",
+      "LLM batch calls used: 1"
+    ],
+    "tool_call_summary": [
+      {
+        "stage": "initial",
+        "origin": "model_tool_call",
+        "tool_name": "search_job_postings",
+        "args": {
+          "title_query": "Software Engineer",
+          "max_days_old": 30,
+          "sort_by": "relevance"
+        },
+        "status": "executed"
+      },
+      {
+        "stage": "broadening_1",
+        "origin": "model_tool_call",
+        "tool_name": "search_job_postings",
+        "args": {
+          "title_query": "Software Developer",
+          "max_days_old": 30,
+          "sort_by": "relevance"
+        },
+        "status": "executed"
+      }
+    ],
+    "api_execution_summary": [
+      {
+        "stage": "initial",
+        "keyword": "Software Engineer",
+        "location": "Austin, Texas",
+        "country_code": "us",
+        "api_total_count": 401,
+        "postings_returned": 20,
+        "http_attempts": 1,
+        "ok": true,
+        "error": null
+      },
+      {
+        "stage": "broadening_1",
+        "keyword": "Software Developer",
+        "location": "Austin, Texas",
+        "country_code": "us",
+        "api_total_count": 68,
+        "postings_returned": 20,
+        "http_attempts": 1,
+        "ok": true,
+        "error": null
+      }
+    ]
+  }
+}

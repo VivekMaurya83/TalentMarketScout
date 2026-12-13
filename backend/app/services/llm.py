@@ -1,5 +1,6 @@
 """Reusable Gemini LLM client factory using LangChain and Google Gemini."""
 
+import hashlib
 from functools import lru_cache
 from typing import Any, Optional
 
@@ -21,10 +22,22 @@ PREFERRED_FLASH_MODELS = (
     "gemini-1.5-flash",
 )
 
+# Process-local cache of discovered models keyed by non-reversible SHA-256 prefix of the API key.
+_MODEL_LIST_CACHE: dict[str, list[str]] = {}
+
 
 def _normalize_model_name(model_name: str) -> str:
     """Strip the optional 'models/' prefix returned by the Gemini API."""
     return model_name.removeprefix("models/").strip()
+
+
+def _key_fingerprint(api_key: str) -> str:
+    return hashlib.sha256(api_key.encode("utf-8")).hexdigest()[:16]
+
+
+def clear_model_discovery_cache() -> None:
+    """Clear cached Gemini model discovery responses (useful in unit tests)."""
+    _MODEL_LIST_CACHE.clear()
 
 
 def extract_text_content(content: Any) -> str:
@@ -54,11 +67,16 @@ def extract_text_content(content: Any) -> str:
 def list_available_gemini_models(
     api_key: str,
     timeout: float = 15.0,
+    use_cache: bool = True,
 ) -> list[str]:
     """Fetch available Gemini model IDs that support generateContent.
 
     Uses the x-goog-api-key header so the secret is never placed in a URL.
     """
+    fp = _key_fingerprint(api_key)
+    if use_cache and fp in _MODEL_LIST_CACHE:
+        return list(_MODEL_LIST_CACHE[fp])
+
     try:
         with httpx.Client(timeout=timeout) as client:
             response = client.get(
@@ -96,6 +114,9 @@ def list_available_gemini_models(
         name = model_info.get("name", "")
         if "generateContent" in methods and name:
             available.append(_normalize_model_name(name))
+
+    if use_cache and available:
+        _MODEL_LIST_CACHE[fp] = list(available)
     return available
 
 
@@ -128,15 +149,11 @@ def resolve_gemini_model(
     settings: Optional[Settings] = None,
     requested_model: Optional[str] = None,
     verify_availability: bool = True,
+    api_key: Optional[str] = None,
 ) -> str:
-    """Resolve and optionally verify the Gemini model ID to use.
-
-    - If requested_model or settings.gemini_model is provided, verifies it exists
-      in the account's available models (when verify_availability=True).
-    - Otherwise discovers available models and selects a stable Flash model.
-    """
+    """Resolve and optionally verify the Gemini model ID to use."""
     cfg = settings or get_settings()
-    api_key = cfg.require_gemini_api_key()
+    resolved_key = api_key or cfg.require_gemini_api_key()
     target_model = _normalize_model_name(requested_model or cfg.gemini_model or "")
 
     if not verify_availability:
@@ -146,7 +163,7 @@ def resolve_gemini_model(
             )
         return target_model
 
-    available = list_available_gemini_models(api_key=api_key)
+    available = list_available_gemini_models(api_key=resolved_key)
     if not available:
         raise RuntimeError(
             "Gemini API returned zero models supporting generateContent."
@@ -169,27 +186,21 @@ def create_gemini_llm(
     model: Optional[str] = None,
     temperature: Optional[float] = None,
     verify_model: bool = True,
+    api_key: Optional[str] = None,
 ) -> ChatGoogleGenerativeAI:
-    """Create a configured ChatGoogleGenerativeAI instance for LangChain/LangGraph.
-
-    Args:
-        settings: Optional Settings override (defaults to cached backend/.env settings).
-        model: Optional explicit model ID override.
-        temperature: Optional sampling temperature. Omitted by default so models
-            with fixed sampling defaults do not emit unsupported-parameter warnings.
-        verify_model: Whether to verify model availability via Gemini API first.
-    """
+    """Create a configured ChatGoogleGenerativeAI instance for LangChain/LangGraph."""
     cfg = settings or get_settings()
-    api_key = cfg.require_gemini_api_key()
+    resolved_key = api_key or cfg.require_gemini_api_key()
     resolved_model = resolve_gemini_model(
         settings=cfg,
         requested_model=model,
         verify_availability=verify_model,
+        api_key=resolved_key,
     )
 
     kwargs: dict[str, Any] = {
         "model": resolved_model,
-        "google_api_key": api_key,
+        "google_api_key": resolved_key,
     }
     if temperature is not None:
         kwargs["temperature"] = temperature

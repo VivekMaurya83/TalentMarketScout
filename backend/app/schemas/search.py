@@ -137,13 +137,17 @@ class SearchPlan(BaseModel):
 class SearchQuery(BaseModel):
     """Validated query parameters for an Adzuna job search request."""
 
-    keyword: str = Field(min_length=1, description="Title or keyword sent as Adzuna 'what'.")
+    keyword: str = Field(min_length=1, description="Title or keyword sent to Adzuna.")
+    title_only: bool = Field(
+        default=True,
+        description="When True, sends keyword via Adzuna's title_only parameter instead of broad description 'what'.",
+    )
     location: str = Field(default="", description="Location sent as Adzuna 'where'.")
     country_code: str
     max_days_old: Optional[int] = Field(default=None, ge=1, le=365)
     page: int = Field(default=1, ge=1)
     results_per_page: int = Field(default=50, ge=1, le=50)
-    sort_by: Optional[Literal["relevance", "date", "salary"]] = None
+    sort_by: Optional[Literal["relevance", "date", "salary"]] = "relevance"
     full_time: Optional[bool] = None
     part_time: Optional[bool] = None
     permanent: Optional[bool] = None
