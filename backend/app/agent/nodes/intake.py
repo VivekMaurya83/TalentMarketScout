@@ -8,12 +8,14 @@ from pydantic import ValidationError
 from app.agent.routing import (
     build_missing_field_questions,
     has_usable_questions,
+    is_generic_role,
     validate_requirements_dict,
 )
-from app.agent.state import ScoutState, merge_unique_items
+from app.agent.state import ScoutState, consolidate_assumptions, merge_unique_items
 from app.config import get_settings
 from app.prompts.intake import build_intake_messages
 from app.schemas.hiring import HiringRequirements, IntakeResult
+from app.schemas.search import is_supported_adzuna_country
 from app.services.llm import get_gemini_llm
 
 MAX_INTAKE_ATTEMPTS = 2  # Initial attempt + at most 1 bounded retry
@@ -46,7 +48,9 @@ def _merge_confirmed_requirements(
 
     merged_data = extracted.model_dump()
     for field_name, prev_value in prev_model.model_dump().items():
-        if merged_data.get(field_name) is None and prev_value is not None:
+        if field_name == "broad_scope_confirmed":
+            merged_data[field_name] = bool(prev_value or merged_data.get(field_name))
+        elif merged_data.get(field_name) is None and prev_value is not None:
             merged_data[field_name] = prev_value
     return HiringRequirements.model_validate(merged_data)
 
@@ -62,6 +66,7 @@ def intake_request(state: ScoutState, llm: Optional[Any] = None) -> dict[str, An
     clarification_history = state.get("clarification_history") or []
     existing_assumptions = state.get("assumptions") or []
     existing_warnings = state.get("warnings") or []
+    prior_broad_confirmed = bool(state.get("broad_scope_confirmed"))
 
     messages = build_intake_messages(
         original_request=original_request,
@@ -116,19 +121,58 @@ def intake_request(state: ScoutState, llm: Optional[Any] = None) -> dict[str, An
     merged_requirements = _merge_confirmed_requirements(
         previous_requirements, parsed_result.requirements
     )
+    broad_confirmed = bool(
+        prior_broad_confirmed
+        or parsed_result.broad_scope_confirmed
+        or merged_requirements.broad_scope_confirmed
+    )
+    if broad_confirmed and not merged_requirements.broad_scope_confirmed:
+        merged_requirements = merged_requirements.model_copy(
+            update={"broad_scope_confirmed": True}
+        )
+
     req_dict = merged_requirements.model_dump(mode="json")
     _, missing_fields = validate_requirements_dict(req_dict)
+
+    material_reasons = list(missing_fields)
+    if (
+        merged_requirements.role
+        and is_generic_role(merged_requirements.role)
+        and not broad_confirmed
+    ):
+        material_reasons.append("generic_role")
+    if (
+        merged_requirements.country_code
+        and not is_supported_adzuna_country(merged_requirements.country_code)
+        and "unsupported_country_code" not in material_reasons
+    ):
+        material_reasons.append("unsupported_country_code")
+
+    ambiguity_level = parsed_result.ambiguity_level
+    if material_reasons and not broad_confirmed:
+        ambiguity_level = "material"
+    elif parsed_result.needs_clarification and ambiguity_level == "none":
+        ambiguity_level = "non_critical"
 
     needs_clarification = parsed_result.needs_clarification
     questions = list(parsed_result.questions)
     new_warnings: list[str] = []
+    new_assumptions = list(parsed_result.assumptions)
 
-    if missing_fields and (not needs_clarification or not has_usable_questions(questions)):
-        needs_clarification = True
-        questions = build_missing_field_questions(missing_fields)
-        new_warnings.append(
-            f"Essential requirement(s) missing ({', '.join(missing_fields)}); clarification requested."
-        )
+    if broad_confirmed:
+        new_assumptions.append("User confirmed broad role or geographical scope.")
+
+    if material_reasons and not broad_confirmed:
+        if not needs_clarification or not has_usable_questions(questions):
+            needs_clarification = True
+            questions = build_missing_field_questions(
+                material_reasons,
+                role=merged_requirements.role,
+                country_code=merged_requirements.country_code,
+            )
+            new_warnings.append(
+                f"Material ambiguity or missing requirement(s) ({', '.join(material_reasons)}); clarification requested."
+            )
     elif needs_clarification and not has_usable_questions(questions):
         needs_clarification = False
         questions = []
@@ -139,8 +183,10 @@ def intake_request(state: ScoutState, llm: Optional[Any] = None) -> dict[str, An
     return {
         "requirements": req_dict,
         "needs_clarification": needs_clarification,
+        "ambiguity_level": ambiguity_level,
+        "broad_scope_confirmed": broad_confirmed,
         "questions": questions[:3],
-        "assumptions": merge_unique_items(existing_assumptions, parsed_result.assumptions),
+        "assumptions": consolidate_assumptions(existing_assumptions, new_assumptions),
         "warnings": merge_unique_items(existing_warnings, new_warnings),
         "status": "running",
     }

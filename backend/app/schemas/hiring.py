@@ -1,7 +1,7 @@
 """Pydantic domain schemas for hiring intake and human-in-the-loop clarification."""
 
 from enum import Enum
-from typing import Optional, Union
+from typing import Literal, Optional, Union
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -48,6 +48,10 @@ class HiringRequirements(BaseModel):
     currency: Optional[str] = Field(
         default=None,
         description="Three-letter uppercase ISO currency code (e.g., 'INR', 'USD').",
+    )
+    broad_scope_confirmed: bool = Field(
+        default=False,
+        description="True when the user explicitly confirmed a broad role or statewide/countrywide scope.",
     )
 
     @field_validator("role", "location", "seniority", mode="before")
@@ -110,6 +114,14 @@ class IntakeResult(BaseModel):
     requirements: HiringRequirements
     needs_clarification: bool = Field(
         description="True when essential role or geographical scope is missing or materially ambiguous."
+    )
+    ambiguity_level: Literal["none", "non_critical", "material"] = Field(
+        default="none",
+        description="Distinguishes material ambiguity (e.g. generic 'Engineer' or missing location) from non-critical ambiguity.",
+    )
+    broad_scope_confirmed: bool = Field(
+        default=False,
+        description="True if the user explicitly accepted a broad role or wide geographical scope.",
     )
     questions: list[str] = Field(
         default_factory=list,

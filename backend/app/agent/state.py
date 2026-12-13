@@ -1,6 +1,7 @@
 """Typed LangGraph state definition and initialization helpers."""
 
-from typing import Any, Literal, TypedDict
+import re
+from typing import Any, Literal, Optional, TypedDict
 
 from app.schemas.hiring import HiringRequirements
 
@@ -9,21 +10,30 @@ ScoutStatus = Literal[
     "awaiting_clarification",
     "requirements_ready",
     "needs_input",
+    "planning_search",
+    "retrieving_postings",
+    "processing_postings",
+    "broadening_search",
+    "postings_ready",
+    "postings_ready_with_limitations",
+    "no_postings",
     "failed",
 ]
 
 
 class ScoutState(TypedDict):
-    """Shared sequential state for the Talent Market Scout intake workflow.
+    """Shared sequential state for the Talent Market Scout workflow.
 
     All fields use plain Python primitives, lists, and dicts (via Pydantic's
-    model_dump) so LangGraph checkpoints remain cleanly serializable and easy
-    to inspect.
+    model_dump) so LangGraph checkpoints remain serializable and inspectable.
     """
 
+    # Phase 2 intake & clarification fields
     original_request: str
     requirements: dict[str, Any]
     needs_clarification: bool
+    ambiguity_level: Literal["none", "non_critical", "material"]
+    broad_scope_confirmed: bool
     questions: list[str]
     clarification_history: list[dict[str, Any]]
     clarification_rounds: int
@@ -32,6 +42,22 @@ class ScoutState(TypedDict):
     errors: list[str]
     status: ScoutStatus
 
+    # Phase 3 search planning, retrieval, and processing fields
+    search_plan: Optional[dict[str, Any]]
+    search_history: list[dict[str, Any]]
+    raw_postings: list[dict[str, Any]]
+    normalized_postings: list[dict[str, Any]]
+    relevant_postings: list[dict[str, Any]]
+    relevant_count: int
+    duplicate_count: int
+    irrelevant_count: int
+    invalid_posting_count: int
+    uncertain_relevance_count: int
+    search_broadening_attempts: int
+    http_attempt_count: int
+    tool_call_history: list[dict[str, Any]]
+    retrieval_summary: Optional[dict[str, Any]]
+
 
 def create_initial_state(original_request: str) -> ScoutState:
     """Create an explicitly initialized ScoutState for a new research thread."""
@@ -39,6 +65,8 @@ def create_initial_state(original_request: str) -> ScoutState:
         "original_request": original_request.strip(),
         "requirements": HiringRequirements().model_dump(mode="json"),
         "needs_clarification": False,
+        "ambiguity_level": "none",
+        "broad_scope_confirmed": False,
         "questions": [],
         "clarification_history": [],
         "clarification_rounds": 0,
@@ -46,6 +74,20 @@ def create_initial_state(original_request: str) -> ScoutState:
         "warnings": [],
         "errors": [],
         "status": "running",
+        "search_plan": None,
+        "search_history": [],
+        "raw_postings": [],
+        "normalized_postings": [],
+        "relevant_postings": [],
+        "relevant_count": 0,
+        "duplicate_count": 0,
+        "irrelevant_count": 0,
+        "invalid_posting_count": 0,
+        "uncertain_relevance_count": 0,
+        "search_broadening_attempts": 0,
+        "http_attempt_count": 0,
+        "tool_call_history": [],
+        "retrieval_summary": None,
     }
 
 
@@ -59,3 +101,45 @@ def merge_unique_items(existing: list[str], incoming: list[str]) -> list[str]:
             seen.add(cleaned)
             merged.append(cleaned)
     return merged
+
+
+def _assumption_tokens(text: str) -> set[str]:
+    return set(re.findall(r"[a-z0-9]+", text.lower()))
+
+
+def consolidate_assumptions(existing: list[str], incoming: list[str]) -> list[str]:
+    """Merge assumptions while removing exact and redundant shorter duplicates."""
+    unique = merge_unique_items(existing, incoming)
+    consolidated: list[str] = []
+    token_sets: list[set[str]] = []
+    negations = {"not", "no", "never", "without", "cannot", "missing"}
+
+    for item in unique:
+        tokens = _assumption_tokens(item)
+        item_neg = tokens & negations
+
+        # Skip if an already kept assumption covers all tokens with the same polarity.
+        if any(
+            (tokens == prev_tokens or (len(tokens) >= 4 and tokens.issubset(prev_tokens)))
+            and item_neg == (prev_tokens & negations)
+            for prev_tokens in token_sets
+        ):
+            continue
+
+        # Replace shorter earlier entries superseded by this fuller assumption.
+        kept: list[tuple[str, set[str]]] = []
+        for orig, prev_tokens in zip(consolidated, token_sets):
+            if (
+                len(prev_tokens) >= 4
+                and prev_tokens.issubset(tokens)
+                and (prev_tokens & negations) == item_neg
+            ):
+                continue
+            kept.append((orig, prev_tokens))
+
+        consolidated = [orig for orig, _ in kept]
+        token_sets = [pt for _, pt in kept]
+        consolidated.append(item)
+        token_sets.append(tokens)
+
+    return consolidated

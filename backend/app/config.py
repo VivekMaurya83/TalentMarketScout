@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Resolve backend/.env reliably regardless of the caller's working directory.
@@ -25,6 +25,21 @@ class Settings(BaseSettings):
     adzuna_app_key: Optional[SecretStr] = None
     adzuna_base_url: str = "https://api.adzuna.com/v1/api/jobs"
     max_clarification_rounds: int = Field(default=2, ge=1, le=5)
+
+    # Phase 3 search & retrieval resource budgets
+    search_initial_days: int = Field(default=30, ge=1, le=365)
+    search_max_days: int = Field(default=60, ge=1, le=365)
+    search_target_postings: int = Field(default=250, ge=1, le=5000)
+    search_min_postings: int = Field(default=50, ge=1, le=5000)
+    search_max_unique_postings: int = Field(default=400, ge=1, le=5000)
+    # Verified Adzuna standard API maximum per page is 50.
+    search_results_per_page: int = Field(default=50, ge=1, le=50)
+    search_max_title_variants: int = Field(default=4, ge=1, le=10)
+    search_max_broadening_attempts: int = Field(default=2, ge=0, le=5)
+    search_max_http_attempts: int = Field(default=30, ge=1, le=200)
+    search_max_tool_rounds: int = Field(default=3, ge=1, le=10)
+    adzuna_timeout_seconds: float = Field(default=20.0, gt=0.0, le=120.0)
+    adzuna_max_retries: int = Field(default=2, ge=0, le=5)
 
     model_config = SettingsConfigDict(
         env_file=str(ENV_FILE_PATH),
@@ -57,6 +72,24 @@ class Settings(BaseSettings):
         if not value:
             return "https://api.adzuna.com/v1/api/jobs"
         return value.rstrip("/")
+
+    @model_validator(mode="after")
+    def _validate_search_relationships(self) -> "Settings":
+        if self.search_initial_days > self.search_max_days:
+            raise ValueError(
+                f"SEARCH_INITIAL_DAYS ({self.search_initial_days}) must be <= SEARCH_MAX_DAYS ({self.search_max_days})."
+            )
+        if not (
+            self.search_min_postings
+            <= self.search_target_postings
+            <= self.search_max_unique_postings
+        ):
+            raise ValueError(
+                "Search posting thresholds must satisfy: "
+                "SEARCH_MIN_POSTINGS <= SEARCH_TARGET_POSTINGS <= SEARCH_MAX_UNIQUE_POSTINGS "
+                f"(got {self.search_min_postings}, {self.search_target_postings}, {self.search_max_unique_postings})."
+            )
+        return self
 
     def has_gemini_credentials(self) -> bool:
         """Return True when GOOGLE_API_KEY is configured."""

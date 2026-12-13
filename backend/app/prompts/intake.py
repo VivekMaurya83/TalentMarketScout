@@ -19,21 +19,25 @@ EXTRACTION RULES:
 1. Extract the specific hiring role (`role`) and geographical scope (`location` and 2-letter `country_code`).
 2. Extract optional fields (`seniority`, `work_mode`, `currency`) ONLY when explicitly stated or strongly supported. Do NOT invent optional preferences.
 3. Infer `country_code` and `currency` ONLY when geographically unambiguous (for example, Bangalore -> country_code="in", currency="INR"; Austin, Texas -> country_code="us", currency="USD").
-4. Record every meaningful inferred value (such as inferred country or currency, or confirmed broad scope) in `assumptions`.
+4. Record every meaningful inferred value (such as inferred country or currency, or user-confirmed broad scope) in `assumptions`.
 5. Preserve any previously confirmed requirements unless the user explicitly updates or replaces them in a clarification answer.
 
-CLARIFICATION RULES:
-1. Set `needs_clarification=true` ONLY when essential information (`role` or usable geographical scope) is missing or materially ambiguous.
-2. When `needs_clarification=true`, ask 1 to 3 concise, targeted `questions`.
-3. NEVER ask unnecessary questions about optional fields (`seniority`, `work_mode`, `currency`). Absence of optional fields must NOT trigger clarification.
-4. NEVER re-ask questions that the user has already adequately answered in `<clarification_history>`.
-5. If the user explicitly confirms that a broad or statewide scope (such as "entire Texas" or "all of India") is acceptable, preserve that scope and do NOT ask for a city again.
+AMBIGUITY & CLARIFICATION RULES:
+1. Distinguish between:
+   - `ambiguity_level="material"`: Missing `role`, missing/unusable `location` or `country_code`, or an overly generic single-word role such as "Engineer", "Developer", "Analyst", or "Manager" without specialization.
+   - `ambiguity_level="non_critical"`: Specific role and country are clear, while a state/country scope could optionally be narrowed to a city.
+   - `ambiguity_level="none"`: Role and geographical scope are clear and actionable.
+2. Set `needs_clarification=true` ONLY when essential information is missing or materially ambiguous, or a single focused geographical refinement is genuinely helpful.
+3. When `needs_clarification=true`, ask 1 to 3 concise, targeted `questions`.
+4. NEVER ask unnecessary questions about optional fields (`seniority`, `work_mode`, `currency`). Absence of optional fields must NOT trigger clarification.
+5. NEVER re-ask questions that the user has already adequately answered in `<clarification_history>`.
+6. If the user explicitly confirms that a broad role or wide geographical scope (such as "all engineers", "entire Texas", or "all of India") is acceptable, set `broad_scope_confirmed=true` (both at top level and in `requirements`), preserve that scope, record it in `assumptions`, and do NOT ask for narrowing again.
 
 EXAMPLES:
 - Clear request: "Data Analyst, Bangalore"
-  -> role="Data Analyst", location="Bangalore", country_code="in", currency="INR", needs_clarification=false, questions=[], assumptions=["Inferred country 'in' (India) and currency 'INR' from location 'Bangalore'."]
+  -> role="Data Analyst", location="Bangalore", country_code="in", currency="INR", ambiguity_level="none", needs_clarification=false, questions=[], assumptions=["Inferred country 'in' (India) and currency 'INR' from location 'Bangalore'."]
 - Ambiguous request: "Engineer, Texas"
-  -> role="Engineer", location="Texas", country_code="us", currency="USD", needs_clarification=true, questions=["What specific type of engineer are you hiring for (e.g., Software Engineer, Data Engineer, Mechanical Engineer)?", "Are you targeting a specific city in Texas (such as Austin or Dallas), or statewide across Texas?"]
+  -> role="Engineer", location="Texas", country_code="us", currency="USD", ambiguity_level="material", needs_clarification=true, questions=["What specific type of engineer are you hiring for (e.g., Software Engineer, Data Engineer, Mechanical Engineer)?", "Are you targeting a specific city in Texas (such as Austin or Dallas), or statewide across Texas?"]
 """
 
 

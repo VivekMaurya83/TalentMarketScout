@@ -156,13 +156,14 @@ def test_vague_answer_triggers_second_round_and_respects_max_limit():
                 needs_clarification=True,
                 questions=["Please specify software, data, or mechanical engineer."],
             ),
-            # After round 2 -> even if model still flags clarification, max limit stops loop
+            # After round 2 -> non-critical location ambiguity remains, max limit stops loop
             IntakeResult(
                 requirements=HiringRequirements(
-                    role="Engineer", location="Texas", country_code="us"
+                    role="Software Engineer", location="Texas", country_code="us"
                 ),
                 needs_clarification=True,
-                questions=["One more question?"],
+                ambiguity_level="non_critical",
+                questions=["Which city in Texas?"],
             ),
         ]
     )
@@ -299,3 +300,107 @@ def test_llm_failure_returns_failed_status_without_exposing_secrets():
     assert "AIzaFakeSecretKey1234567890abcdef" not in err_text
     assert "secret123" not in err_text
     assert "[REDACTED]" in err_text
+
+
+def test_generic_role_triggers_clarification_even_if_llm_flag_false():
+    fake_llm = FakeLLM(
+        [
+            IntakeResult(
+                requirements=HiringRequirements(
+                    role="Engineer", location="Texas", country_code="us"
+                ),
+                needs_clarification=False,
+                questions=[],
+            ),
+            IntakeResult(
+                requirements=HiringRequirements(
+                    role="Software Engineer", location="Austin, Texas", country_code="us"
+                ),
+                needs_clarification=False,
+                questions=[],
+            ),
+        ]
+    )
+    graph = build_intake_graph(llm=fake_llm, max_clarification_rounds=2)
+
+    tid, res1 = start_intake(graph, "Engineer, Texas")
+    payload = get_interrupt_payload(graph, make_thread_config(tid), res1)
+    assert payload is not None
+    assert payload["type"] == "clarification"
+    assert len(payload["questions"]) >= 1
+
+    res2 = resume_intake(graph, tid, "Software Engineer, Austin")
+    assert res2["status"] == "requirements_ready"
+    assert res2["requirements"]["role"] == "Software Engineer"
+
+
+def test_unresolved_generic_role_after_limit_returns_needs_input():
+    fake_llm = FakeLLM(
+        [
+            IntakeResult(
+                requirements=HiringRequirements(
+                    role="Engineer", location="Texas", country_code="us"
+                ),
+                needs_clarification=True,
+                ambiguity_level="material",
+                questions=["What type of engineer?"],
+            ),
+            IntakeResult(
+                requirements=HiringRequirements(
+                    role="Engineer", location="Texas", country_code="us"
+                ),
+                needs_clarification=True,
+                ambiguity_level="material",
+                questions=[],
+            ),
+        ]
+    )
+    graph = build_intake_graph(llm=fake_llm, max_clarification_rounds=1)
+
+    tid, res1 = start_intake(graph, "Engineer, Texas")
+    assert get_interrupt_payload(graph, make_thread_config(tid), res1) is not None
+
+    res2 = resume_intake(graph, tid, "Still deciding")
+    assert res2["status"] == "needs_input"
+    assert any("material ambiguity" in w.lower() or "generic_role" in w for w in res2["warnings"])
+
+
+def test_confirmed_broad_scope_is_preserved_and_assumptions_consolidated():
+    fake_llm = FakeLLM(
+        [
+            IntakeResult(
+                requirements=HiringRequirements(
+                    role="Engineer", location="Texas", country_code="us", currency="USD"
+                ),
+                needs_clarification=True,
+                ambiguity_level="material",
+                questions=["What type of engineer and city in Texas?"],
+                assumptions=["Inferred country 'us' from Texas."],
+            ),
+            IntakeResult(
+                requirements=HiringRequirements(
+                    role="Engineer",
+                    location="Texas",
+                    country_code="us",
+                    currency="USD",
+                    broad_scope_confirmed=True,
+                ),
+                needs_clarification=False,
+                broad_scope_confirmed=True,
+                questions=[],
+                assumptions=["Inferred country 'us' (United States) and currency 'USD' from location 'Texas'."],
+            ),
+        ]
+    )
+    graph = build_intake_graph(llm=fake_llm, max_clarification_rounds=2)
+
+    tid, res1 = start_intake(graph, "Engineer, Texas")
+    assert get_interrupt_payload(graph, make_thread_config(tid), res1) is not None
+
+    res2 = resume_intake(graph, tid, "All engineers across entire Texas")
+    assert res2["status"] == "requirements_ready"
+    assert res2["broad_scope_confirmed"] is True
+    assert len(res2["clarification_history"]) == 1
+    # Shorter redundant assumption was consolidated into fuller one.
+    assert "Inferred country 'us' from Texas." not in res2["assumptions"]
+

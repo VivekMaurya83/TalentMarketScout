@@ -163,3 +163,29 @@ def test_routing_after_llm_failure():
     state["errors"] = ["RuntimeError: upstream failure"]
 
     assert route_after_intake(state, max_clarification_rounds=2) == "finalize_intake"
+
+
+def test_routing_blocks_generic_role_and_unsupported_country():
+    generic_state = create_initial_state("Engineer, Austin")
+    generic_state["requirements"] = HiringRequirements(
+        role="Engineer", location="Austin", country_code="us"
+    ).model_dump()
+    generic_state["needs_clarification"] = False
+    assert route_after_intake(generic_state, max_clarification_rounds=2) == "clarify_request"
+
+    unsupported_state = create_initial_state("Data Analyst, Tokyo")
+    unsupported_state["requirements"] = HiringRequirements(
+        role="Data Analyst", location="Tokyo", country_code="jp"
+    ).model_dump()
+    unsupported_state["needs_clarification"] = False
+    assert route_after_intake(unsupported_state, max_clarification_rounds=2) == "clarify_request"
+
+
+def test_routing_proceeds_when_clear_even_if_empty_questions_flagged():
+    state = create_initial_state("Data Analyst, Bangalore")
+    state["requirements"] = HiringRequirements(
+        role="Data Analyst", location="Bangalore", country_code="in"
+    ).model_dump()
+    state["needs_clarification"] = True
+    state["questions"] = []
+    assert route_after_intake(state, max_clarification_rounds=2) == "finalize_intake"
