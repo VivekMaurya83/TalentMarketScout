@@ -314,6 +314,7 @@ def diagnose_credential_model_pair(
     settings: Settings,
     run_extraction_check: bool = False,
     step_delay: float = 0.8,
+    remaining_budget: Optional[int] = None,
 ) -> CredentialModelRecord:
     """Test a single (credential, model) combination independently without failover."""
     if not model_name:
@@ -373,7 +374,29 @@ def diagnose_credential_model_pair(
             overall_suitability="Unsupported",
         )
 
+    attempts_left = remaining_budget
+
     # Stage B: Minimal inference
+    if attempts_left is not None and attempts_left <= 0:
+        return CredentialModelRecord(
+            credential_label=credential_label,
+            auth_status="Passed",
+            model_identifier=model_name,
+            model_availability="Passed",
+            inference_status="Skipped",
+            structured_output_status="Not tested",
+            tool_calling_status="Not tested",
+            skill_extraction_status="Not tested",
+            extraction_accuracy_notes=None,
+            quota_status="Not tested",
+            cooldown_info=None,
+            latency_ms=None,
+            sanitized_error_category="budget_exhausted",
+            sanitized_failure_reason="Diagnostic inference request budget reached.",
+            overall_suitability="Skipped",
+        )
+    if attempts_left is not None:
+        attempts_left -= 1
     time.sleep(step_delay)
     started = time.perf_counter()
     try:
@@ -437,22 +460,27 @@ def diagnose_credential_model_pair(
     cooldown_info: Optional[str] = None
     quota_status = "Available"
 
-    time.sleep(step_delay)
-    try:
-        ping = llm.with_structured_output(DiagnosticPing).invoke(
-            [HumanMessage(content="Set status to 'ok'.")]
-        )
-        parsed_ping = ping if isinstance(ping, DiagnosticPing) else DiagnosticPing.model_validate(ping)
-        structured_status = "Passed" if parsed_ping.status == "ok" else "Failed"
-    except Exception as exc:
-        classified = classify_provider_error(exc)
-        structured_status, q_hint = _status_from_category(classified.category)
-        if classified.category == "daily_quota_exhausted":
-            quota_status = q_hint
-        last_cat = classified.category
-        if classified.retry_delay_seconds is not None:
-            cooldown_info = f"retryDelay={classified.retry_delay_seconds}s"
-        failure_notes.append(sanitize_secret_text(f"[structured] {type(exc).__name__}: {exc}", settings))
+    if attempts_left is None or attempts_left > 0:
+        if attempts_left is not None:
+            attempts_left -= 1
+        time.sleep(step_delay)
+        try:
+            ping = llm.with_structured_output(DiagnosticPing).invoke(
+                [HumanMessage(content="Set status to 'ok'.")]
+            )
+            parsed_ping = ping if isinstance(ping, DiagnosticPing) else DiagnosticPing.model_validate(ping)
+            structured_status = "Passed" if parsed_ping.status == "ok" else "Failed"
+        except Exception as exc:
+            classified = classify_provider_error(exc)
+            structured_status, q_hint = _status_from_category(classified.category)
+            if classified.category == "daily_quota_exhausted":
+                quota_status = q_hint
+            last_cat = classified.category
+            if classified.retry_delay_seconds is not None:
+                cooldown_info = f"retryDelay={classified.retry_delay_seconds}s"
+            failure_notes.append(sanitize_secret_text(f"[structured] {type(exc).__name__}: {exc}", settings))
+    else:
+        structured_status = "Skipped"
 
     if quota_status.startswith("Quota-limited"):
         return CredentialModelRecord(
@@ -475,60 +503,70 @@ def diagnose_credential_model_pair(
 
     # Stage C2: Synthetic skill extraction verification (optional / Stage C)
     if run_extraction_check:
-        time.sleep(step_delay)
-        try:
-            prompt = (
-                "Extract explicit skills per posting_id using ONLY the descriptions below. "
-                "Do not invent skills or move skills between postings.\n"
-                "<posting id='posting_a'>Experience with Python, SQL, Power BI and data visualization is required.</posting>\n"
-                "<posting id='posting_b'>Strong SQL skills, Microsoft Excel and Tableau experience are preferred.</posting>"
-            )
-            ext = llm.with_structured_output(SyntheticExtractionCheck).invoke(
-                [HumanMessage(content=prompt)]
-            )
-            parsed_ext = (
-                ext
-                if isinstance(ext, SyntheticExtractionCheck)
-                else SyntheticExtractionCheck.model_validate(ext)
-            )
-            extraction_status, extraction_notes = _evaluate_synthetic_extraction(parsed_ext)
-        except Exception as exc:
-            classified = classify_provider_error(exc)
-            extraction_status, q_hint = _status_from_category(classified.category)
-            if classified.category == "daily_quota_exhausted":
-                quota_status = q_hint
-            last_cat = classified.category
-            failure_notes.append(sanitize_secret_text(f"[extraction] {type(exc).__name__}: {exc}", settings))
+        if attempts_left is not None and attempts_left <= 0:
+            extraction_status = "Skipped"
+        else:
+            if attempts_left is not None:
+                attempts_left -= 1
+            time.sleep(step_delay)
+            try:
+                prompt = (
+                    "Extract explicit skills per posting_id using ONLY the descriptions below. "
+                    "Do not invent skills or move skills between postings.\n"
+                    "<posting id='posting_a'>Experience with Python, SQL, Power BI and data visualization is required.</posting>\n"
+                    "<posting id='posting_b'>Strong SQL skills, Microsoft Excel and Tableau experience are preferred.</posting>"
+                )
+                ext = llm.with_structured_output(SyntheticExtractionCheck).invoke(
+                    [HumanMessage(content=prompt)]
+                )
+                parsed_ext = (
+                    ext
+                    if isinstance(ext, SyntheticExtractionCheck)
+                    else SyntheticExtractionCheck.model_validate(ext)
+                )
+                extraction_status, extraction_notes = _evaluate_synthetic_extraction(parsed_ext)
+            except Exception as exc:
+                classified = classify_provider_error(exc)
+                extraction_status, q_hint = _status_from_category(classified.category)
+                if classified.category == "daily_quota_exhausted":
+                    quota_status = q_hint
+                last_cat = classified.category
+                failure_notes.append(sanitize_secret_text(f"[extraction] {type(exc).__name__}: {exc}", settings))
 
     # Stage D: Tool calling + ToolMessage check
     if not quota_status.startswith("Quota-limited"):
-        time.sleep(step_delay)
-        try:
-            bound = llm.bind_tools([echo_ping])
-            ai_msg = bound.invoke(
-                [HumanMessage(content="Call the echo_ping tool with code='ping'.")]
-            )
-            tool_calls = getattr(ai_msg, "tool_calls", None) or []
-            matching = [
-                tc for tc in tool_calls if isinstance(tc, dict) and tc.get("name") == "echo_ping"
-            ]
-            if matching and matching[0].get("args", {}).get("code"):
-                call_id = str(matching[0].get("id") or "diag_call_1")
-                tool_out = echo_ping.invoke(matching[0]["args"])
-                _ = ToolMessage(content=str(tool_out), tool_call_id=call_id)
-                tool_status = "Passed"
-            else:
-                tool_status = "Failed"
-                failure_notes.append(f"[tools] Expected echo_ping tool call, got {tool_calls!r}")
-        except Exception as exc:
-            classified = classify_provider_error(exc)
-            tool_status, q_hint = _status_from_category(classified.category)
-            if classified.category == "daily_quota_exhausted":
-                quota_status = q_hint
-            last_cat = classified.category
-            if classified.retry_delay_seconds is not None:
-                cooldown_info = f"retryDelay={classified.retry_delay_seconds}s"
-            failure_notes.append(sanitize_secret_text(f"[tools] {type(exc).__name__}: {exc}", settings))
+        if attempts_left is not None and attempts_left <= 0:
+            tool_status = "Skipped"
+        else:
+            if attempts_left is not None:
+                attempts_left -= 1
+            time.sleep(step_delay)
+            try:
+                bound = llm.bind_tools([echo_ping])
+                ai_msg = bound.invoke(
+                    [HumanMessage(content="Call the echo_ping tool with code='ping'.")]
+                )
+                tool_calls = getattr(ai_msg, "tool_calls", None) or []
+                matching = [
+                    tc for tc in tool_calls if isinstance(tc, dict) and tc.get("name") == "echo_ping"
+                ]
+                if matching and matching[0].get("args", {}).get("code"):
+                    call_id = str(matching[0].get("id") or "diag_call_1")
+                    tool_out = echo_ping.invoke(matching[0]["args"])
+                    _ = ToolMessage(content=str(tool_out), tool_call_id=call_id)
+                    tool_status = "Passed"
+                else:
+                    tool_status = "Failed"
+                    failure_notes.append(f"[tools] Expected echo_ping tool call, got {tool_calls!r}")
+            except Exception as exc:
+                classified = classify_provider_error(exc)
+                tool_status, q_hint = _status_from_category(classified.category)
+                if classified.category == "daily_quota_exhausted":
+                    quota_status = q_hint
+                last_cat = classified.category
+                if classified.retry_delay_seconds is not None:
+                    cooldown_info = f"retryDelay={classified.retry_delay_seconds}s"
+                failure_notes.append(sanitize_secret_text(f"[tools] {type(exc).__name__}: {exc}", settings))
 
     core_ok = (structured_status == "Passed" and tool_status == "Passed")
     if core_ok and (not run_extraction_check or extraction_status == "Passed"):
@@ -696,6 +734,7 @@ def run_models_mode(
             settings=settings,
             run_extraction_check=True,
             step_delay=delay,
+            remaining_budget=max(0, max_requests - requests_used),
         )
         # Estimate request calls consumed cleanly (inference + structured + extraction + tool)
         requests_used += sum(
@@ -727,6 +766,7 @@ def run_models_mode(
                 settings=settings,
                 run_extraction_check=True,
                 step_delay=delay,
+                remaining_budget=max(0, max_requests - requests_used),
             )
             requests_used += sum(
                 1

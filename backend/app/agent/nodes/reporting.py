@@ -9,6 +9,7 @@ from app.config import Settings, get_settings
 from app.prompts.reporting import build_reporting_messages
 from app.schemas.analysis import MarketMetrics
 from app.schemas.report import (
+    BroaderMarketContext,
     HiringOutlook,
     HiringRecommendations,
     MarketBrief,
@@ -20,11 +21,13 @@ from app.schemas.report import (
     SalaryBandRecommendation,
 )
 from app.services.confidence import score_outlook_confidence
+from app.services.demand_analyzer import analyze_demand
 from app.services.llm_manager import (
     GeminiClientManager,
     accumulate_llm_usage,
     get_llm_manager,
 )
+from app.services.salary_analyzer import analyze_compensation
 
 
 def _build_representative_evidence(
@@ -95,12 +98,15 @@ def build_run_notes(state: ScoutState, metrics: MarketMetrics) -> RunNotes:
         broadening_attempts=int(state.get("search_broadening_attempts", 0)),
         retrieved_posting_counts={
             "raw": len(state.get("raw_postings", [])),
+            "invalid": int(state.get("invalid_posting_count", 0)),
+            "duplicates": int(state.get("duplicate_count", 0)),
+            "omitted_by_cap": int(state.get("omitted_unique_count", 0)),
             "unique": len(state.get("normalized_postings", [])),
             "relevant": metrics.demand.relevant_posting_count,
+            "unverified_constraints": int(state.get("unverified_constraint_count", 0)),
+            "explicit_conflicts": int(state.get("explicit_conflict_count", 0)),
             "irrelevant": int(state.get("irrelevant_count", 0)),
             "uncertain": int(state.get("uncertain_relevance_count", 0)),
-            "duplicates": int(state.get("duplicate_count", 0)),
-            "invalid": int(state.get("invalid_posting_count", 0)),
         },
         relevant_posting_count=metrics.demand.relevant_posting_count,
         analysed_posting_count=metrics.skills.successfully_analysed_postings,
@@ -132,6 +138,11 @@ def build_run_notes(state: ScoutState, metrics: MarketMetrics) -> RunNotes:
         ),
         tool_call_summary=compact_tools,
         api_execution_summary=api_summary,
+        llm_usage={
+            str(k): int(v)
+            for k, v in (state.get("llm_usage") or {}).items()
+            if isinstance(v, (int, float))
+        },
     )
 
 
@@ -148,15 +159,53 @@ def build_deterministic_fallback_narrative(
     c = metrics.compensation
     s = metrics.skills
 
+    unverified_count = int(state.get("unverified_constraint_count", len(state.get("unverified_postings", []))))
     if d.relevant_posting_count == 0:
-        exec_summary = (
-            f"[Deterministic Fallback] No usable relevant job postings were retrieved on Adzuna for "
-            f"'{role}' in '{location}' within the {d.actual_search_window_days}-day window. "
-            "No compensation or skill distributions could be established from observed postings."
-        )
+        if unverified_count > 0:
+            exec_summary = (
+                f"Within the retrieved Adzuna sample for '{role}' in '{location}', no postings explicitly confirmed "
+                f"all requested constraints. However, {unverified_count} role- and location-matching posting(s) had "
+                "incomplete or undisclosed constraint information and are summarized separately as broader market context "
+                "(this does not imply zero vacancies exist in the broader market)."
+            )
+            title_rationale = (
+                f"Preserves validated role '{role}'; {unverified_count} role/location match(es) lacked full constraint disclosures."
+            )
+            salary_rationale = (
+                "No confirmed constraint-matching postings had usable disclosed salaries; indicative broader-context salary evidence (if any) is reported separately."
+            )
+            skills_rationale = (
+                "Skill extraction skipped for primary population because 0 postings confirmed all requested constraints."
+            )
+            outlook_rationale = (
+                "Provisional assessment — not established by the available evidence: within the retrieved sample, no postings explicitly confirmed all requested constraints, though broader role/location matches exist without constraint disclosures."
+            )
+            outlook_limitation = (
+                "Provisional placeholder: confirmed constraint matches were insufficient to determine hiring conditions; broader unverified matches are reported separately."
+            )
+        else:
+            exec_summary = (
+                f"No matching Adzuna job postings were available for '{role}' in '{location}' "
+                f"within the {d.actual_search_window_days}-day observation window. "
+                "No compensation or skill distributions could be established from the retrieved sample."
+            )
+            title_rationale = (
+                "Preserves validated user role because no matching job postings were available in the retrieved sample."
+            )
+            salary_rationale = "Insufficient disclosed salary evidence: 0 confirmed relevant postings retrieved."
+            skills_rationale = "Skill extraction skipped because 0 relevant postings were available."
+            outlook_rationale = (
+                "Provisional placeholder — not established by the available evidence: no matching job-posting evidence was retrieved, so actual hiring outlook cannot be determined."
+            )
+            outlook_limitation = "Provisional placeholder: insufficient evidence to determine market conditions."
+
         insights = [
             MarketInsight(
-                insight_text="Zero relevant job postings were available for analysis after retrieval and relevance filtering.",
+                insight_text=(
+                    f"Zero postings confirmed all requested constraints; {unverified_count} role/location match(es) lacked complete constraint disclosures."
+                    if unverified_count > 0
+                    else "Zero relevant job postings were available for analysis after retrieval and relevance filtering."
+                ),
                 category="evidence_quality",
                 confidence="Low",
                 supporting_posting_count=0,
@@ -164,36 +213,33 @@ def build_deterministic_fallback_narrative(
                 limitations=d.evidence_limitations,
             )
         ]
-        outlook_conf, outlook_reason = score_outlook_confidence(d, c, s, settings=settings)
+        outlook_conf, _outlook_reason = score_outlook_confidence(d, c, s, settings=settings)
         return ReportNarrativeLLMOutput(
             executive_summary=exec_summary,
             key_insights=insights,
             hiring_recommendations=HiringRecommendations(
                 suggested_job_title=role,
-                suggested_title_rationale="Preserves validated user role because no posting evidence was retrieved.",
+                suggested_title_rationale=title_rationale,
                 salary_band=SalaryBandRecommendation(
                     status="unavailable",
                     currency=c.reporting_currency,
                     period=c.salary_period,
-                    rationale="Insufficient disclosed salary evidence: 0 relevant postings retrieved.",
+                    rationale=salary_rationale,
                     evidence_references=["compensation.usable_disclosed_salary_count"],
                 ),
                 priority_skills=[],
-                priority_skills_rationale="Skill extraction skipped because 0 relevant postings were available.",
+                priority_skills_rationale=skills_rationale,
                 evidence_references=["demand.relevant_posting_count"],
             ),
             hiring_outlook=HiringOutlook(
                 classification="Competitive",
                 is_provisional=True,
-                rationale=(
-                    "Provisional placeholder only: no job-posting evidence was retrieved, so the actual "
-                    "hiring outlook cannot be established. Missing data is not evidence of favourable conditions."
-                ),
+                rationale=outlook_rationale,
                 confidence=outlook_conf,
                 supporting_posting_count=0,
                 evidence_references=["demand.relevant_posting_count"],
                 limitations=[
-                    "Provisional placeholder: insufficient evidence to determine market conditions.",
+                    outlook_limitation,
                     *d.evidence_limitations,
                 ],
             ),
@@ -214,7 +260,7 @@ def build_deterministic_fallback_narrative(
         comp_sentence = " Disclosed employer salary evidence was insufficient for a reliable compensation benchmark."
 
     exec_summary = (
-        f"[Deterministic Fallback] Observed {d.relevant_posting_count} unique relevant Adzuna postings "
+        f"Observed {d.relevant_posting_count} unique confirmed Adzuna postings "
         f"for '{role}' in '{location}' across {d.distinct_identifiable_employers} identifiable employers "
         f"over {d.actual_search_window_days} days.{top_emp_text}{comp_sentence}"
     )
@@ -351,6 +397,81 @@ def build_deterministic_fallback_narrative(
     )
 
 
+def _build_broader_market_context(
+    state: ScoutState,
+    metrics: MarketMetrics,
+    settings: Optional[Settings] = None,
+) -> Optional[BroaderMarketContext]:
+    """Build separately labelled broader context from role/location matches missing constraint details."""
+    unverified = list(state.get("unverified_postings", []))
+    if not unverified:
+        return None
+
+    cfg = settings or get_settings()
+    req = state.get("requirements") or {}
+    role = str(req.get("role") or "Target Role")
+    location = str(req.get("location") or "Target Location")
+    confirmed_count = metrics.demand.relevant_posting_count
+    explicit_conflicts = int(state.get("explicit_conflict_count", 0))
+
+    broader_demand = analyze_demand(
+        relevant_postings=unverified,
+        raw_retrieved_count=len(state.get("raw_postings", [])),
+        unique_retrieved_count=len(state.get("normalized_postings", [])),
+        search_plan=state.get("search_plan"),
+        observation_timestamp=metrics.observation_timestamp,
+        settings=cfg,
+    )
+    preferred_currency = req.get("currency") or (state.get("search_plan") or {}).get("currency")
+    broader_comp = analyze_compensation(
+        relevant_postings=unverified,
+        preferred_currency=preferred_currency,
+        settings=cfg,
+    )
+
+    requested_parts: list[str] = []
+    if req.get("seniority"):
+        requested_parts.append(str(req["seniority"]))
+    if req.get("work_mode"):
+        requested_parts.append(str(req["work_mode"]))
+    constraint_label = " ".join(requested_parts) if requested_parts else "requested"
+
+    if confirmed_count == 0:
+        note = (
+            f"Within the retrieved sample, no postings explicitly confirmed all {constraint_label} requirements "
+            f"for '{role}' in '{location}'. However, {len(unverified)} role- and location-matching posting(s) "
+            f"had incomplete or undisclosed constraint information (not confirmed as {constraint_label} vacancies)."
+        )
+    else:
+        note = (
+            f"Alongside {confirmed_count} confirmed match(es), {len(unverified)} additional role- and location-matching "
+            f"posting(s) lacked explicit {constraint_label} disclosures and are reported here strictly as separate "
+            f"broader market context rather than confirmed matches."
+        )
+
+    return BroaderMarketContext(
+        unverified_match_count=len(unverified),
+        role_and_location_match_count=confirmed_count + len(unverified),
+        explicit_conflict_count=explicit_conflicts,
+        distinct_employers=broader_demand.distinct_identifiable_employers,
+        top_employers=broader_demand.top_employers[:5],
+        disclosed_salary_count=broader_comp.disclosed_salary_count,
+        usable_salary_count=broader_comp.usable_disclosed_salary_count,
+        median_salary=broader_comp.median,
+        reporting_currency=broader_comp.reporting_currency,
+        salary_period=broader_comp.salary_period,
+        note=note,
+        limitations=[
+            "Broader market context uses role/location-matching postings with undisclosed seniority or work mode; it is excluded from primary confirmed metrics and denominators.",
+            *(
+                [f"{explicit_conflicts} posting(s) had explicit seniority or work-mode conflicts and were excluded from both primary and broader populations."]
+                if explicit_conflicts > 0
+                else []
+            ),
+        ],
+    )
+
+
 def assemble_market_brief(
     state: ScoutState,
     metrics: MarketMetrics,
@@ -358,6 +479,7 @@ def assemble_market_brief(
     representative: list[RepresentativeEvidence],
     report_status: str,
     report_id: Optional[str] = None,
+    settings: Optional[Settings] = None,
 ) -> MarketBrief:
     """Assemble final MarketBrief in Python, locking all deterministic statistics."""
     meta = ReportMetadata(
@@ -369,12 +491,14 @@ def assemble_market_brief(
         report_status=report_status,
     )
     run_notes = build_run_notes(state, metrics)
+    broader_context = _build_broader_market_context(state, metrics, settings=settings)
     return MarketBrief(
         metadata=meta,
         executive_summary=narrative.executive_summary,
         hiring_demand=metrics.demand,
         compensation=metrics.compensation,
         in_demand_skills=metrics.skills,
+        broader_market_context=broader_context,
         key_insights=narrative.key_insights,
         hiring_recommendations=narrative.hiring_recommendations,
         hiring_outlook=narrative.hiring_outlook,

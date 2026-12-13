@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   downloadRunExport,
+  downloadSampleExport,
   fetchHealth,
   getRunReport,
   getRunStatus,
@@ -342,11 +343,16 @@ export function useScoutRun() {
 
   const exportReport = useCallback(
     async (format) => {
-      if (!activeThreadId || !report || activeSample || isExporting) return;
+      if (!report || isExporting) return;
+      if (!activeThreadId && !activeSample?.sample_id) return;
       setIsExporting(true);
       setError(null);
       try {
-        await downloadRunExport(activeThreadId, format);
+        if (activeSample?.sample_id) {
+          await downloadSampleExport(activeSample.sample_id, format);
+        } else {
+          await downloadRunExport(activeThreadId, format);
+        }
       } catch (err) {
         setError(err.message || `Failed to export ${format} report.`);
       } finally {

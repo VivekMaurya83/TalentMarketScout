@@ -2,11 +2,13 @@
 
 import json
 from pathlib import Path
+import re
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 
-from app.config import BACKEND_DIR
+from app.config import BACKEND_DIR, get_settings
+from app.services.llm_manager import sanitize_secret_text
 from app.schemas.api import (
     HealthResponse,
     ResumeRunRequest,
@@ -28,9 +30,8 @@ router = APIRouter(prefix="/api", tags=["Talent Market Scout"])
 
 SAMPLES_DIR = BACKEND_DIR.parent / "samples"
 SAMPLE_LABELS: dict[str, str] = {
-    "data_analyst_bangalore": "Data Analyst — Bangalore (Saved Live Sample)",
-    "data_analyst_bangalore_partial": "Data Analyst — Bangalore (Saved Quota-Limited Partial Sample)",
-    "engineer_texas": "Engineer, Texas -> Software Engineer, Austin (Saved Clarified Live Sample)",
+    "data_analyst_bangalore": "Data Analyst — Bangalore (Saved Sample)",
+    "engineer_texas": "Engineer, Texas -> Software Engineer, Austin (Saved Clarified Sample)",
 }
 
 
@@ -136,7 +137,7 @@ def list_sample_reports() -> list[SampleSummary]:
     summaries: list[SampleSummary] = []
     for folder in sorted(SAMPLES_DIR.iterdir()):
         report_file = folder / "report.json"
-        if not folder.is_dir() or not report_file.exists():
+        if not folder.is_dir() or folder.name not in SAMPLE_LABELS or not report_file.exists():
             continue
         try:
             data = json.loads(report_file.read_text(encoding="utf-8"))
@@ -157,13 +158,26 @@ def list_sample_reports() -> list[SampleSummary]:
     return summaries
 
 
+SAMPLE_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]+$")
+
+
+def _resolve_sample_dir(sample_id: str) -> Path:
+    if not SAMPLE_ID_PATTERN.fullmatch(sample_id):
+        raise HTTPException(status_code=400, detail="Invalid sample_id.")
+    base_dir = SAMPLES_DIR.resolve()
+    target_dir = (SAMPLES_DIR / sample_id).resolve()
+    if not target_dir.is_relative_to(base_dir) or target_dir == base_dir:
+        raise HTTPException(status_code=400, detail="Invalid sample_id path.")
+    if not target_dir.is_dir():
+        raise HTTPException(status_code=404, detail=f"Sample report '{sample_id}' not found.")
+    return target_dir
+
+
 @router.get("/samples/{sample_id}", response_model=MarketBrief)
 def get_sample_report(sample_id: str) -> MarketBrief:
     """Return a validated saved sample MarketBrief without invoking any external APIs."""
-    if "/" in sample_id or "\\" in sample_id or ".." in sample_id:
-        raise HTTPException(status_code=400, detail="Invalid sample_id.")
-
-    report_file = SAMPLES_DIR / sample_id / "report.json"
+    target_dir = _resolve_sample_dir(sample_id)
+    report_file = target_dir / "report.json"
     if not report_file.exists():
         raise HTTPException(status_code=404, detail=f"Sample report '{sample_id}' not found.")
 
@@ -172,3 +186,45 @@ def get_sample_report(sample_id: str) -> MarketBrief:
         return MarketBrief.model_validate(data)
     except Exception:
         raise HTTPException(status_code=500, detail="Failed to load sample report.") from None
+
+
+@router.get("/samples/{sample_id}/export")
+def export_sample_report(
+    sample_id: str,
+    format: Literal["json", "markdown"] = Query(default="json"),
+) -> Response:
+    """Serve pre-saved sample JSON or Markdown directly without invoking Gemini or Adzuna."""
+    target_dir = _resolve_sample_dir(sample_id)
+    cfg = get_settings()
+
+    if format == "json":
+        target_file = target_dir / "report.json"
+        if not target_file.exists():
+            raise HTTPException(
+                status_code=404,
+                detail=f"Saved JSON file for sample '{sample_id}' is missing.",
+            )
+        raw_text = target_file.read_text(encoding="utf-8")
+        try:
+            MarketBrief.model_validate(json.loads(raw_text))
+        except Exception:
+            raise HTTPException(status_code=500, detail="Saved sample JSON failed validation.") from None
+        content = sanitize_secret_text(raw_text, cfg)
+        media_type = "application/json"
+        filename = f"talent-market-sample-{sample_id}.json"
+    else:
+        target_file = target_dir / "report.md"
+        if not target_file.exists():
+            raise HTTPException(
+                status_code=404,
+                detail=f"Saved Markdown file for sample '{sample_id}' is missing.",
+            )
+        content = sanitize_secret_text(target_file.read_text(encoding="utf-8"), cfg)
+        media_type = "text/markdown; charset=utf-8"
+        filename = f"talent-market-sample-{sample_id}.md"
+
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

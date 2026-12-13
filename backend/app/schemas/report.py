@@ -8,6 +8,7 @@ from app.schemas.analysis import (
     ConfidenceLevel,
     DemandMetrics,
     CompensationMetrics,
+    EmployerMetric,
     SkillMetrics,
 )
 
@@ -114,6 +115,24 @@ class RunNotes(BaseModel):
     limitations: list[str] = Field(default_factory=list)
     tool_call_summary: list[dict[str, Any]] = Field(default_factory=list)
     api_execution_summary: list[dict[str, Any]] = Field(default_factory=list)
+    llm_usage: dict[str, int] = Field(default_factory=dict)
+
+
+class BroaderMarketContext(BaseModel):
+    """Separate evidence population for role/location matches lacking explicit constraints."""
+
+    unverified_match_count: int = Field(ge=0)
+    role_and_location_match_count: int = Field(ge=0)
+    explicit_conflict_count: int = Field(default=0, ge=0)
+    distinct_employers: int = Field(default=0, ge=0)
+    top_employers: list[EmployerMetric] = Field(default_factory=list)
+    disclosed_salary_count: int = Field(default=0, ge=0)
+    usable_salary_count: int = Field(default=0, ge=0)
+    median_salary: Optional[float] = None
+    reporting_currency: Optional[str] = None
+    salary_period: Optional[str] = None
+    note: str
+    limitations: list[str] = Field(default_factory=list)
 
 
 class MarketBrief(BaseModel):
@@ -125,6 +144,7 @@ class MarketBrief(BaseModel):
     hiring_demand: DemandMetrics
     compensation: CompensationMetrics
     in_demand_skills: SkillMetrics
+    broader_market_context: Optional[BroaderMarketContext] = None
     key_insights: list[MarketInsight] = Field(default_factory=list)
     hiring_recommendations: HiringRecommendations
     hiring_outlook: HiringOutlook

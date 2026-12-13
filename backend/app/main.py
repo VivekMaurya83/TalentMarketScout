@@ -45,6 +45,7 @@ def create_app(
             graph=compiled_graph,
             settings=cfg,
             llm_manager=manager_llm,
+            checkpointer=checkpointer,
         )
 
         fastapi_app.state.settings = cfg

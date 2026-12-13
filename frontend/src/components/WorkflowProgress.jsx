@@ -164,6 +164,18 @@ export default function WorkflowProgress({ runStatus, defaultExpandedTrace = fal
               {counts.total_analysis_batches}
             </span>
           )}
+          {runStatus.llm_usage?.logical_operations > 0 && (
+            <span
+              className="px-2 py-1 rounded bg-slate-800/80 border border-slate-700/80 text-slate-300"
+              title="Logical operations vs actual provider inference attempts"
+            >
+              Gemini: {runStatus.llm_usage.logical_operations} ops /{" "}
+              {runStatus.llm_usage.provider_attempts || 0} attempts
+              {runStatus.llm_usage.retry_attempts > 0
+                ? ` (${runStatus.llm_usage.retry_attempts} retries)`
+                : ""}
+            </span>
+          )}
         </div>
       </div>
 

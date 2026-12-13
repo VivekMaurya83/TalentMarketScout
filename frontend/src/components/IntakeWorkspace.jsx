@@ -136,7 +136,7 @@ export default function IntakeWorkspace({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {samples.map((sample) => (
               <button
                 key={sample.sample_id}
@@ -144,8 +144,8 @@ export default function IntakeWorkspace({
                 onClick={() => onOpenSample(sample.sample_id)}
                 className="text-left rounded-lg bg-navy-950/80 hover:bg-slate-800/60 border border-slate-800 hover:border-indigo-500/40 p-3.5 transition-colors group"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium text-slate-100 group-hover:text-indigo-300 truncate">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-sm font-medium text-slate-100 group-hover:text-indigo-300 break-words">
                     {sample.title}
                   </span>
                   <span
@@ -158,13 +158,15 @@ export default function IntakeWorkspace({
                     {sample.report_status === "report_ready" ? "Full" : "Partial"}
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 mt-1 truncate">
+                <p className="text-xs text-slate-400 mt-1 break-words">
                   Request: “{sample.original_request}”
                 </p>
-                <div className="mt-2.5 flex items-center gap-3 text-[11px] text-slate-400 font-mono">
-                  <span>{sample.relevant_posting_count} relevant</span>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-400 font-mono">
+                  <span>{sample.relevant_posting_count} confirmed relevant</span>
                   <span>•</span>
-                  <span>{sample.analysed_posting_count} skills analysed</span>
+                  <span>
+                    {sample.analysed_posting_count}/{sample.relevant_posting_count} postings analysed
+                  </span>
                 </div>
               </button>
             ))}

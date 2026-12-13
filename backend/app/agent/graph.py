@@ -118,6 +118,9 @@ def finalize_retrieval(
     raw_postings = list(state.get("raw_postings", []))
     normalized_postings = list(state.get("normalized_postings", []))
     relevant_count = int(state.get("relevant_count", 0))
+    unverified_constraint_count = int(state.get("unverified_constraint_count", 0))
+    explicit_conflict_count = int(state.get("explicit_conflict_count", 0))
+    omitted_unique_count = int(state.get("omitted_unique_count", 0))
     irrelevant_count = int(state.get("irrelevant_count", 0))
     uncertain_count = int(state.get("uncertain_relevance_count", 0))
     duplicate_count = int(state.get("duplicate_count", 0))
@@ -169,9 +172,14 @@ def finalize_retrieval(
         )
     elif relevant_count == 0 and len(normalized_postings) > 0:
         final_status = "postings_ready_with_limitations"
-        new_warnings.append(
-            f"{len(normalized_postings)} unique posting(s) were retrieved, but 0 satisfied the deterministic relevance filter."
-        )
+        if unverified_constraint_count > 0:
+            new_warnings.append(
+                f"{len(normalized_postings)} unique posting(s) were retrieved, and {unverified_constraint_count} matched role and location with undisclosed seniority/work-mode constraints, but 0 explicitly confirmed all requested constraints."
+            )
+        else:
+            new_warnings.append(
+                f"{len(normalized_postings)} unique posting(s) were retrieved, but 0 satisfied the deterministic relevance filter."
+            )
     elif minimum_reached and not failed_queries:
         final_status = "postings_ready"
         if not target_reached:
@@ -205,7 +213,10 @@ def finalize_retrieval(
         "api_counts_per_query": api_counts_per_query,
         "raw_records_retrieved": len(raw_postings),
         "unique_normalized_postings": len(normalized_postings),
+        "omitted_unique_count": omitted_unique_count,
         "relevant_postings_count": relevant_count,
+        "unverified_constraint_count": unverified_constraint_count,
+        "explicit_conflict_count": explicit_conflict_count,
         "irrelevant_postings_count": irrelevant_count,
         "uncertain_relevance_count": uncertain_count,
         "duplicate_count": duplicate_count,

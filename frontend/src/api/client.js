@@ -109,14 +109,7 @@ function extractFilenameFromDisposition(disposition, fallbackName) {
   return fallbackName;
 }
 
-export async function downloadRunExport(threadId, format) {
-  const normalizedFormat = format === "markdown" ? "markdown" : "json";
-  const ext = normalizedFormat === "markdown" ? "md" : "json";
-  const fallbackName = `talent-market-report-${threadId}.${ext}`;
-  const url = `${API_BASE_URL}/api/runs/${encodeURIComponent(
-    threadId
-  )}/export?format=${normalizedFormat}`;
-
+async function downloadAttachment(url, fallbackName) {
   let response;
   try {
     response = await fetch(url);
@@ -152,6 +145,26 @@ export async function downloadRunExport(threadId, format) {
   document.body.removeChild(link);
   URL.revokeObjectURL(objectUrl);
   return filename;
+}
+
+export async function downloadRunExport(threadId, format) {
+  const normalizedFormat = format === "markdown" ? "markdown" : "json";
+  const ext = normalizedFormat === "markdown" ? "md" : "json";
+  const fallbackName = `talent-market-report-${threadId}.${ext}`;
+  const url = `${API_BASE_URL}/api/runs/${encodeURIComponent(
+    threadId
+  )}/export?format=${normalizedFormat}`;
+  return downloadAttachment(url, fallbackName);
+}
+
+export async function downloadSampleExport(sampleId, format) {
+  const normalizedFormat = format === "markdown" ? "markdown" : "json";
+  const ext = normalizedFormat === "markdown" ? "md" : "json";
+  const fallbackName = `talent-market-sample-${sampleId}.${ext}`;
+  const url = `${API_BASE_URL}/api/samples/${encodeURIComponent(
+    sampleId
+  )}/export?format=${normalizedFormat}`;
+  return downloadAttachment(url, fallbackName);
 }
 
 export function triggerClientFileDownload(content, filename, mimeType) {

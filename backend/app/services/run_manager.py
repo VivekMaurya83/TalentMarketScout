@@ -82,6 +82,7 @@ class RunRecord:
     progress_counts: dict[str, Any] = field(default_factory=dict)
     retrieval_summary: Optional[dict[str, Any]] = None
     analysis_summary: Optional[dict[str, Any]] = None
+    llm_usage: dict[str, int] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     market_brief: Optional[dict[str, Any]] = None
@@ -96,10 +97,12 @@ class RunManager:
         graph: Any,
         settings: Optional[Settings] = None,
         llm_manager: Optional[Any] = None,
+        checkpointer: Optional[Any] = None,
     ):
         self.graph = graph
         self.settings = settings or get_settings()
         self.llm_manager = llm_manager
+        self.checkpointer = checkpointer
         self._lock = threading.RLock()
         self._runs: dict[str, RunRecord] = {}
         self._executor = ThreadPoolExecutor(
@@ -132,6 +135,11 @@ class RunManager:
 
         oldest = min(terminal_candidates, key=lambda rec: rec.created_at)
         self._runs.pop(oldest.thread_id, None)
+        if self.checkpointer is not None and hasattr(self.checkpointer, "delete_thread"):
+            try:
+                self.checkpointer.delete_thread(oldest.thread_id)
+            except Exception:
+                pass
 
     def start_run(self, request_text: str) -> StartRunResponse:
         cleaned = request_text.strip()
@@ -158,9 +166,6 @@ class RunManager:
                 )
 
             self._evict_oldest_terminal_if_needed()
-
-            if self.llm_manager is not None and hasattr(self.llm_manager, "reset_run_counters"):
-                self.llm_manager.reset_run_counters()
 
             now = _utc_now()
             tid = new_thread_id()
@@ -280,6 +285,7 @@ class RunManager:
                 progress_counts=dict(record.progress_counts),
                 retrieval_summary=record.retrieval_summary,
                 analysis_summary=record.analysis_summary,
+                llm_usage=dict(record.llm_usage),
                 warnings=list(record.warnings),
                 errors=list(record.errors),
                 report_available=record.market_brief is not None,
@@ -367,6 +373,17 @@ class RunManager:
                 record.progress_counts["completed_analysis_batches"] = int(
                     update["analysis_summary"]["successful_batches"]
                 ) + int(update["analysis_summary"].get("failed_batches", 0))
+
+        if "llm_usage" in update and isinstance(update["llm_usage"], dict):
+            record.llm_usage = {
+                str(k): int(v) for k, v in update["llm_usage"].items() if isinstance(v, (int, float))
+            }
+            record.progress_counts["llm_provider_attempts"] = int(
+                record.llm_usage.get("provider_attempts", 0)
+            )
+            record.progress_counts["llm_logical_operations"] = int(
+                record.llm_usage.get("logical_operations", 0)
+            )
 
         if "warnings" in update and isinstance(update["warnings"], list):
             record.warnings = [
@@ -501,6 +518,12 @@ class RunManager:
                     rec.retrieval_summary = values["retrieval_summary"]
                 if values.get("analysis_summary"):
                     rec.analysis_summary = values["analysis_summary"]
+                if values.get("llm_usage"):
+                    rec.llm_usage = {
+                        str(k): int(v)
+                        for k, v in values["llm_usage"].items()
+                        if isinstance(v, (int, float))
+                    }
                 if values.get("clarification_history"):
                     rec.clarification_history = list(values["clarification_history"])
                 if values.get("warnings"):

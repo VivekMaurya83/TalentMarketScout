@@ -56,7 +56,11 @@ class ScoutState(TypedDict):
     raw_postings: list[dict[str, Any]]
     normalized_postings: list[dict[str, Any]]
     relevant_postings: list[dict[str, Any]]
+    unverified_postings: list[dict[str, Any]]
     relevant_count: int
+    unverified_constraint_count: int
+    explicit_conflict_count: int
+    omitted_unique_count: int
     duplicate_count: int
     irrelevant_count: int
     invalid_posting_count: int
@@ -104,7 +108,11 @@ def create_initial_state(original_request: str) -> ScoutState:
         "raw_postings": [],
         "normalized_postings": [],
         "relevant_postings": [],
+        "unverified_postings": [],
         "relevant_count": 0,
+        "unverified_constraint_count": 0,
+        "explicit_conflict_count": 0,
+        "omitted_unique_count": 0,
         "duplicate_count": 0,
         "irrelevant_count": 0,
         "invalid_posting_count": 0,

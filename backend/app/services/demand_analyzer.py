@@ -2,11 +2,23 @@
 
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
+import html
+import unicodedata
 from typing import Any, Optional
 
 from app.config import Settings, get_settings
 from app.schemas.analysis import DemandMetrics, EmployerMetric
 from app.services.confidence import score_evidence_confidence
+
+# Explicitly verified employer display-name aliases (never fuzzily merge unverified companies).
+VERIFIED_EMPLOYER_ALIASES: dict[str, str] = {
+    "cdk": "CDK Global",
+    "cdk global": "CDK Global",
+    "j&j family of companies": "Johnson & Johnson",
+    "j & j family of companies": "Johnson & Johnson",
+    "johnson & johnson": "Johnson & Johnson",
+    "johnson and johnson": "Johnson & Johnson",
+}
 
 
 def _parse_utc_timestamp(value: Optional[str]) -> Optional[datetime]:
@@ -26,12 +38,15 @@ def _parse_utc_timestamp(value: Optional[str]) -> Optional[datetime]:
 
 
 def _normalize_employer_name(raw_name: Optional[str]) -> Optional[str]:
+    """Normalize employer casing, whitespace, punctuation, and verified aliases conservatively."""
     if not raw_name or not isinstance(raw_name, str):
         return None
-    cleaned = " ".join(raw_name.strip().split())
-    if not cleaned or cleaned.lower() in ("unknown", "n/a", "confidential", "undisclosed"):
+    unescaped = html.unescape(unicodedata.normalize("NFKC", raw_name))
+    cleaned = " ".join(unescaped.strip().split()).rstrip(".,;")
+    if not cleaned or cleaned.casefold() in ("unknown", "n/a", "confidential", "undisclosed"):
         return None
-    return cleaned
+    alias_hit = VERIFIED_EMPLOYER_ALIASES.get(cleaned.casefold())
+    return alias_hit if alias_hit else cleaned
 
 
 def analyze_demand(
@@ -67,7 +82,7 @@ def analyze_demand(
     for idx, posting in enumerate(relevant_postings):
         pid = str(posting.get("posting_id") or f"unknown_{idx}")
 
-        # Recency calculation in UTC
+        # Recency calculation using exact rolling 24h UTC boundaries.
         created_dt = _parse_utc_timestamp(posting.get("created_at"))
         if created_dt is None:
             missing_or_invalid_dates += 1
@@ -84,12 +99,12 @@ def analyze_demand(
             if recent_60 is not None and age_days <= 60.0:
                 recent_60 += 1
 
-        # Conservative employer normalization (case + whitespace only; no fuzzy merging)
+        # Conservative employer normalization (no unverified corporate subsidiary merging).
         norm_emp = _normalize_employer_name(posting.get("company"))
         if norm_emp is None:
             unknown_employer_count += 1
         else:
-            emp_key = norm_emp.lower()
+            emp_key = norm_emp.casefold()
             employer_display_counts[emp_key][norm_emp] += 1
             if pid not in employer_ids_by_key[emp_key]:
                 employer_ids_by_key[emp_key].append(pid)
@@ -110,11 +125,8 @@ def analyze_demand(
 
     target_reached = relevant_count >= target_postings
     minimum_reached = relevant_count >= min_postings
-    date_coverage = (
-        (relevant_count - missing_or_invalid_dates - future_dates_excluded) / relevant_count
-        if relevant_count > 0
-        else 0.0
-    )
+    valid_dated_count = max(0, relevant_count - missing_or_invalid_dates - future_dates_excluded)
+    date_coverage = (valid_dated_count / relevant_count) if relevant_count > 0 else 0.0
     has_quality_issues = (
         not minimum_reached
         or future_dates_excluded > 0
@@ -129,11 +141,18 @@ def analyze_demand(
     )
 
     limitations: list[str] = [
-        "Observed postings reflect active Adzuna job advertisements only, not total market vacancies or candidate supply."
+        "Observed postings reflect active Adzuna job advertisements only, not total market vacancies or candidate supply.",
+        "Employer normalization merges only whitespace, punctuation, case variants, and verified explicit aliases; unverified subsidiaries remain distinct.",
     ]
     if actual_window > 30:
         limitations.append(
             f"Search window expanded to {actual_window} days; 30-day subset ({recent_30}) is reported alongside full window ({recent_60})."
+        )
+    if valid_dated_count > recent_30:
+        older_count = valid_dated_count - recent_30
+        limitations.append(
+            f"{older_count} valid-dated posting(s) fell outside the exact rolling 30x24h UTC cutoff "
+            f"(Adzuna max_days_old filters by provider calendar/index boundaries or expanded {actual_window}-day windows)."
         )
     if missing_or_invalid_dates > 0:
         limitations.append(

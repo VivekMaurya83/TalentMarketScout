@@ -125,6 +125,7 @@ class RunStatusResponse(BaseModel):
     progress_counts: dict[str, Any] = Field(default_factory=dict)
     retrieval_summary: Optional[dict[str, Any]] = None
     analysis_summary: Optional[dict[str, Any]] = None
+    llm_usage: dict[str, int] = Field(default_factory=dict)
     warnings: list[str] = Field(default_factory=list)
     errors: list[str] = Field(default_factory=list)
     report_available: bool = False

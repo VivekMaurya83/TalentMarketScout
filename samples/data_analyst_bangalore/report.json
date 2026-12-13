@@ -2,8 +2,8 @@
   "schema_version": "1.0.0",
   "metadata": {
     "schema_version": "1.0.0",
-    "report_id": "brief-0f9e224d0b",
-    "generated_at": "2026-12-13T15:44:13.296667Z",
+    "report_id": "brief-ee733b3217",
+    "generated_at": "2026-12-13T17:48:00.607446Z",
     "original_request": "Data Analyst, Bangalore",
     "validated_requirements": {
       "role": "Data Analyst",
@@ -16,20 +16,20 @@
     },
     "data_source": "Adzuna Jobs API",
     "observation_window_days": 30,
-    "report_status": "report_ready_with_limitations"
+    "report_status": "report_ready"
   },
-  "executive_summary": "[Deterministic Fallback] Observed 63 unique relevant Adzuna postings for 'Data Analyst' in 'Bangalore' across 55 identifiable employers over 30 days. Top hiring employer in the observed sample is Eurofins GSC IT DC (3 postings). Based on 5 employer-disclosed posting(s), observed annual median pay is INR 1,450,000 (P25 1,100,000 to P75 1,600,000).",
+  "executive_summary": "An analysis of 30 active job postings for Data Analysts in Bangalore reveals a modest hiring demand distributed across 25 distinct employers, led by Eurofins GSC IT DC. Compensation data is limited, with only 3 usable salary disclosures showing a median of 1,450,000 INR. Core technical requirements heavily emphasize Business Intelligence, Data Analytics, and SQL.",
   "hiring_demand": {
-    "relevant_posting_count": 63,
-    "raw_retrieved_count": 63,
-    "unique_retrieved_count": 63,
-    "recent_7_days_count": 22,
-    "recent_14_days_count": 43,
-    "recent_30_days_count": 63,
+    "relevant_posting_count": 30,
+    "raw_retrieved_count": 30,
+    "unique_retrieved_count": 30,
+    "recent_7_days_count": 10,
+    "recent_14_days_count": 21,
+    "recent_30_days_count": 30,
     "recent_60_days_count": null,
     "missing_or_invalid_date_count": 0,
     "future_date_excluded_count": 0,
-    "distinct_identifiable_employers": 55,
+    "distinct_identifiable_employers": 25,
     "unknown_employer_count": 0,
     "top_employers": [
       {
@@ -42,35 +42,11 @@
         ]
       },
       {
-        "employer": "BlackRock",
-        "posting_count": 2,
-        "supporting_posting_ids": [
-          "5996267978",
-          "5999171090"
-        ]
-      },
-      {
         "employer": "Cisco",
         "posting_count": 2,
         "supporting_posting_ids": [
           "6001461608",
           "6002218969"
-        ]
-      },
-      {
-        "employer": "Euromonitor",
-        "posting_count": 2,
-        "supporting_posting_ids": [
-          "5986177203",
-          "5993356835"
-        ]
-      },
-      {
-        "employer": "JPMorganChase",
-        "posting_count": 2,
-        "supporting_posting_ids": [
-          "5986479610",
-          "5978634946"
         ]
       },
       {
@@ -90,13 +66,6 @@
         ]
       },
       {
-        "employer": "3M",
-        "posting_count": 1,
-        "supporting_posting_ids": [
-          "5972595057"
-        ]
-      },
-      {
         "employer": "7-Eleven Global Solution Center – India",
         "posting_count": 1,
         "supporting_posting_ids": [
@@ -104,21 +73,49 @@
         ]
       },
       {
-        "employer": "Acme Services Private Limited",
+        "employer": "Aditi Tech Consulting Private Limited",
         "posting_count": 1,
         "supporting_posting_ids": [
-          "5993596793"
+          "5972408749"
+        ]
+      },
+      {
+        "employer": "ascendion",
+        "posting_count": 1,
+        "supporting_posting_ids": [
+          "5987239980"
+        ]
+      },
+      {
+        "employer": "Danaher Corporation",
+        "posting_count": 1,
+        "supporting_posting_ids": [
+          "5995666089"
+        ]
+      },
+      {
+        "employer": "Epsilon",
+        "posting_count": 1,
+        "supporting_posting_ids": [
+          "5990723811"
+        ]
+      },
+      {
+        "employer": "Euromonitor",
+        "posting_count": 1,
+        "supporting_posting_ids": [
+          "5986177203"
         ]
       }
     ],
     "actual_search_window_days": 30,
-    "observation_timestamp": "2026-12-13T15:44:13.290907Z",
-    "target_postings": 250,
-    "minimum_postings": 50,
-    "target_reached": false,
+    "observation_timestamp": "2026-12-13T17:47:50.852064Z",
+    "target_postings": 30,
+    "minimum_postings": 15,
+    "target_reached": true,
     "minimum_reached": true,
-    "confidence": "High",
-    "confidence_rationale": "High observed demand sample confidence: 63 supporting postings (>= 50) with 100% coverage (>= 70%) and no major quality gaps.",
+    "confidence": "Medium",
+    "confidence_rationale": "Medium observed demand sample confidence: 30 supporting postings and 100% coverage in the observed sample; does not measure total labour market demand or candidate supply.",
     "evidence_limitations": [
       "Observed postings reflect active Adzuna job advertisements only, not total market vacancies or candidate supply."
     ]
@@ -126,130 +123,751 @@
   "compensation": {
     "reporting_currency": "INR",
     "salary_period": "annual",
-    "total_relevant_postings": 63,
-    "disclosed_salary_count": 5,
-    "usable_disclosed_salary_count": 5,
+    "total_relevant_postings": 30,
+    "disclosed_salary_count": 3,
+    "usable_disclosed_salary_count": 3,
     "one_sided_bound_count": 0,
     "predicted_salary_count": 0,
     "unknown_prediction_flag_count": 0,
-    "missing_salary_count": 58,
+    "missing_salary_count": 27,
     "invalid_or_incompatible_salary_count": 0,
-    "disclosure_coverage": 0.0794,
-    "usable_salary_coverage": 0.0794,
+    "disclosure_coverage": 0.1,
+    "usable_salary_coverage": 0.1,
     "median": 1450000.0,
-    "p25": 1100000.0,
-    "p75": 1600000.0,
-    "minimum_observation": 600000.0,
-    "maximum_observation": 1950000.0,
+    "p25": 1275000.0,
+    "p75": 1525000.0,
+    "minimum_observation": 1100000.0,
+    "maximum_observation": 1600000.0,
     "confidence": "Low",
-    "confidence_rationale": "Low compensation confidence: 5 supporting postings and 8% coverage (requires >= 20 support and >= 30% coverage for Medium).",
+    "confidence_rationale": "Low compensation confidence: 3 supporting postings and 10% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium).",
     "normalization_assumptions": [
       "Adzuna job search objects omit an explicit pay-period field; annual figures are inferred from verified Adzuna country-endpoint conventions when salary_period is marked 'adzuna_country_convention'."
     ],
     "supporting_posting_ids": [
       "5987233012",
       "5964494066",
-      "5997996462",
-      "5993596793",
-      "5967974292"
+      "5997996462"
     ],
     "limitations": [
-      "Small disclosed salary sample (5 observation(s)); avoid treating percentile estimates as market-wide benchmarks."
+      "Small disclosed salary sample (3 observation(s)); avoid treating percentile estimates as market-wide benchmarks."
     ]
   },
   "in_demand_skills": {
-    "total_relevant_postings": 63,
-    "eligible_descriptions": 63,
-    "successfully_analysed_postings": 0,
-    "analysis_coverage": 0.0,
-    "failed_or_unanalysed_posting_count": 63,
-    "ranked_skill_metrics": [],
-    "extraction_method": "unavailable",
-    "limitations": [
-      "Skill analysis unavailable: 0 relevant postings were successfully analysed by the LLM."
-    ]
+    "total_relevant_postings": 30,
+    "eligible_descriptions": 30,
+    "successfully_analysed_postings": 30,
+    "analysis_coverage": 1.0,
+    "failed_or_unanalysed_posting_count": 0,
+    "ranked_skill_metrics": [
+      {
+        "canonical_skill": "Business Intelligence",
+        "supporting_posting_count": 4,
+        "frequency": 0.1333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5982300432",
+          "5988869388",
+          "5988869393",
+          "6002220974"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Business Intelligence' confidence: 4 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Data Analytics",
+        "supporting_posting_count": 3,
+        "frequency": 0.1,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5988869388",
+          "5988869393",
+          "6000805227"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Data Analytics' confidence: 3 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "SQL",
+        "supporting_posting_count": 3,
+        "frequency": 0.1,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5983734064",
+          "5996767200",
+          "6000805227"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'SQL' confidence: 3 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Application Development",
+        "supporting_posting_count": 2,
+        "frequency": 0.0667,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5988869388",
+          "5988869393"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Application Development' confidence: 2 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Artificial Intelligence",
+        "supporting_posting_count": 2,
+        "frequency": 0.0667,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5988869388",
+          "5988869393"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Artificial Intelligence' confidence: 2 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Intelligent Automation",
+        "supporting_posting_count": 2,
+        "frequency": 0.0667,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5988869388",
+          "5988869393"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Intelligent Automation' confidence: 2 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Power BI",
+        "supporting_posting_count": 2,
+        "frequency": 0.0667,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5983734064",
+          "5996767200"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Power BI' confidence: 2 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "5–8 years of experience in Clinical Data Analysis",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5964494066"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill '5–8 years of experience in Clinical Data Analysis' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Actionable insights",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5997996462"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Actionable insights' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Advanced analytics",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "6002220974"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Advanced analytics' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Analytics",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5996767200"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Analytics' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Automation",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "6000805227"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Automation' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Bachelor's or Master's degree in Life Sciences, Pharmacy, Biotechnology, Clinical Research, Statistics, Data Science, Computer Science, Engineering, Business or a related field",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5964494066"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Bachelor's or Master's degree in Life Sciences, Pharmacy, Biotechnology, Clinical Research, Statistics, Data Science, Computer Science, Engineering, Business or a related field' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Business Analysis",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5964494066"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Business Analysis' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Client analytics",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5982300432"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Client analytics' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Clinical Data Analysis",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5964494066"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Clinical Data Analysis' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Clinical/R&D Analytics",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5964494066"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Clinical/R&D Analytics' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Cloud-based data platforms",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "6000805227"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Cloud-based data platforms' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Credit Risk",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "6000805227"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Credit Risk' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Dashboard building",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5997996462"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Dashboard building' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Data analytics",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5986177203"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Data analytics' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Data Engineering Concepts",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5996767200"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Data Engineering Concepts' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Data integration",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5983333533"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Data integration' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Data mining",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5972370915"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Data mining' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Data Modelling",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5996767200"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Data Modelling' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Data modelling",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5983333533"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Data modelling' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Data pipelines",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5997996462"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Data pipelines' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Data Quality (DQ) rules",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5972408749"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Data Quality (DQ) rules' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Data science project execution",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5996252513"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Data science project execution' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Data warehousing",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5983333533"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Data warehousing' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Data-led decision-making",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5987462482"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Data-led decision-making' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Database",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5983333533"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Database' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Database design",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5972370915"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Database design' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Databricks",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5972408749"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Databricks' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "DAX",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5983734064"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'DAX' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "ECL computation",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5987233012"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'ECL computation' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Financial data analysis",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5991319463"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Financial data analysis' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Ind AS 109",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5987233012"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Ind AS 109' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Interactive visualizations",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5983333533"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Interactive visualizations' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Marketing analytics",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5987462482"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Marketing analytics' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Master data management",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5972370915"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Master data management' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Payments performance tracking",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5991319463"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Payments performance tracking' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "PL/SQL",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "6000805227"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'PL/SQL' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Portfolio reporting",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5987233012"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Portfolio reporting' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Power Platform",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5988869388"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Power Platform' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Power Query",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5983734064"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Power Query' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Programming",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5986177203"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Programming' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "PySpark",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "6000805227"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'PySpark' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Python",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "6000805227"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Python' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Reporting",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5983333533"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Reporting' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Retail Media Data Operations",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5982300432"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Retail Media Data Operations' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "Risk Analytics",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "6000805227"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'Risk Analytics' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "SAP",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "5972408749"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'SAP' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      },
+      {
+        "canonical_skill": "SAS",
+        "supporting_posting_count": 1,
+        "frequency": 0.0333,
+        "analysed_posting_denominator": 30,
+        "supporting_posting_ids": [
+          "6000805227"
+        ],
+        "confidence": "Low",
+        "confidence_rationale": "Low skill 'SAS' confidence: 1 supporting postings and 100% coverage in the observed sample (requires >= 20 support and >= 30% coverage for Medium)."
+      }
+    ],
+    "extraction_method": "llm_batch",
+    "limitations": []
   },
+  "broader_market_context": null,
   "key_insights": [
     {
-      "insight_text": "Observed 63 unique relevant postings across 55 identifiable employers (30-day count: 63).",
+      "insight_text": "Hiring demand is distributed across 25 distinct employers out of 30 relevant postings, with Eurofins GSC IT DC posting the highest volume at 3 active roles.",
       "category": "demand",
-      "confidence": "High",
-      "supporting_posting_count": 63,
-      "supporting_posting_ids": [],
+      "confidence": "Medium",
+      "supporting_posting_count": 3,
+      "supporting_posting_ids": [
+        "5969568911",
+        "5988869393",
+        "5988869388"
+      ],
       "metric_references": [
-        "demand.relevant_posting_count",
-        "demand.recent_30_days_count"
+        "demand"
       ],
       "limitations": [
         "Observed postings reflect active Adzuna job advertisements only, not total market vacancies or candidate supply."
       ]
     },
     {
-      "insight_text": "Employer-disclosed salary median is INR 1,450,000 (P25 1,100,000, P75 1,600,000) across 5 postings (8% usable coverage).",
+      "insight_text": "Salary disclosures are sparse, with only 3 usable salary observations available out of 30 relevant postings, yielding a median annual salary of 1,450,000 INR.",
       "category": "compensation",
       "confidence": "Low",
-      "supporting_posting_count": 5,
+      "supporting_posting_count": 3,
       "supporting_posting_ids": [
         "5987233012",
         "5964494066",
-        "5997996462",
-        "5993596793",
-        "5967974292"
+        "5997996462"
       ],
       "metric_references": [
-        "compensation.median",
-        "compensation.p25",
-        "compensation.p75"
+        "compensation"
       ],
       "limitations": [
-        "Small disclosed salary sample (5 observation(s)); avoid treating percentile estimates as market-wide benchmarks."
+        "Small disclosed salary sample (3 observation(s)); avoid treating percentile estimates as market-wide benchmarks."
       ]
+    },
+    {
+      "insight_text": "Business Intelligence is the most frequently requested skill appearing in 4 postings, followed closely by Data Analytics and SQL with 3 mentions each.",
+      "category": "skills",
+      "confidence": "Low",
+      "supporting_posting_count": 4,
+      "supporting_posting_ids": [
+        "5982300432",
+        "5988869388",
+        "5988869393",
+        "6002220974"
+      ],
+      "metric_references": [
+        "skills"
+      ],
+      "limitations": []
     }
   ],
   "hiring_recommendations": {
     "suggested_job_title": "Data Analyst",
-    "suggested_title_rationale": "Matches validated target role 'Data Analyst' observed in 63 relevant postings.",
+    "suggested_title_rationale": "The requested title aligns directly with the primary job posting titles observed in the market sample, such as Data Analyst and Senior Data Analyst.",
     "salary_band": {
       "status": "provisional",
       "currency": "INR",
       "period": "annual",
-      "recommended_min": 1100000.0,
-      "recommended_max": 1600000.0,
-      "rationale": "Anchored to observed P25-P75 (INR 1,100,000-1,600,000) from 5 employer-disclosed posting(s).",
+      "recommended_min": 1275000.0,
+      "recommended_max": 1525000.0,
+      "rationale": "Based on 3 usable salary disclosures, the observed 25th percentile is 1,275,000 INR and the 75th percentile is 1,525,000 INR, with a median of 1,450,000 INR. This guidance is provisional due to the small sample size.",
       "evidence_references": [
-        "compensation.p25",
-        "compensation.p75"
+        "5987233012",
+        "5964494066",
+        "5997996462"
       ]
     },
-    "priority_skills": [],
-    "priority_skills_rationale": "No LLM-extracted skills available.",
+    "priority_skills": [
+      "Business Intelligence",
+      "Data Analytics",
+      "SQL",
+      "Power BI"
+    ],
+    "priority_skills_rationale": "Business Intelligence, Data Analytics, SQL, and Power BI appear most frequently across the analyzed job descriptions and represent core technical competencies for the role.",
     "evidence_references": [
-      "demand.relevant_posting_count",
-      "skills.ranked_skill_metrics"
+      "5982300432",
+      "5988869388",
+      "5988869393",
+      "6002220974",
+      "6000805227",
+      "5983734064",
+      "5996767200"
     ]
   },
   "hiring_outlook": {
     "classification": "Competitive",
-    "is_provisional": false,
-    "rationale": "Directional signal based on 63 active postings across 55 employers; candidate supply and time-to-fill are not observable. (Medium outlook confidence (capped): 63 relevant postings observed, but job ads alone cannot measure candidate supply or hiring competition.)",
-    "confidence": "Medium",
-    "supporting_posting_count": 63,
+    "is_provisional": true,
+    "rationale": "The market shows a moderate level of active advertised demand with 30 postings across 25 distinct employers in Bangalore. However, candidate supply is unmeasured by job boards and salary transparency is low, pointing to a competitive recruitment landscape.",
+    "confidence": "Low",
+    "supporting_posting_count": 30,
     "evidence_references": [
-      "demand.relevant_posting_count"
+      "demand"
     ],
     "limitations": [
-      "Directional assessment only; job advertisements do not measure candidate supply or applicant competition."
+      "Observed postings reflect active Adzuna job advertisements only, not total market vacancies or candidate supply."
     ]
   },
   "representative_evidence": [
-    {
-      "posting_id": "5969568911",
-      "title": "Data Analyst",
-      "company": "Eurofins GSC IT DC",
-      "location": "Bangalore, Karnataka",
-      "created_at": "2026-11-18T06:48:50Z",
-      "redirect_url": "https://www.adzuna.in/details/5969568911?utm_medium=api&utm_source=ea27221a"
-    },
     {
       "posting_id": "5983734064",
       "title": "Data Analyst",
@@ -257,6 +875,14 @@
       "location": "Bangalore, Karnataka",
       "created_at": "2026-12-01T07:05:49Z",
       "redirect_url": "https://www.adzuna.in/details/5983734064?utm_medium=api&utm_source=ea27221a"
+    },
+    {
+      "posting_id": "5969568911",
+      "title": "Data Analyst",
+      "company": "Eurofins GSC IT DC",
+      "location": "Bangalore, Karnataka",
+      "created_at": "2026-11-18T06:48:50Z",
+      "redirect_url": "https://www.adzuna.in/details/5969568911?utm_medium=api&utm_source=ea27221a"
     },
     {
       "posting_id": "5987233012",
@@ -339,16 +965,16 @@
       "canonical_role": "Data Analyst",
       "title_variants": [
         "Data Analyst",
+        "Data Analytics Analyst",
         "Business Intelligence Analyst",
-        "Data Analytics Specialist",
-        "BI Analyst"
+        "Reporting Analyst"
       ],
       "search_keywords": [
         "SQL",
-        "Power BI",
         "Tableau",
         "Python",
-        "Data Visualization"
+        "Power BI",
+        "Data Modeling"
       ],
       "location": "Bangalore",
       "country_code": "in",
@@ -356,14 +982,13 @@
       "work_mode": null,
       "currency": "INR",
       "search_window_days": 30,
-      "target_postings": 250,
-      "minimum_postings": 50,
+      "target_postings": 30,
+      "minimum_postings": 15,
       "max_unique_postings": 400,
-      "planning_rationale": "These title variants represent direct functional overlaps in the Bangalore analytics market, maintaining focus on core data extraction, modeling, and reporting competencies.",
+      "planning_rationale": "Selected alternative titles and keywords target closely related analytical roles within the same occupational domain for Bangalore.",
       "assumptions": [
         "Inferred country 'in' (India) and currency 'INR' from location 'Bangalore'.",
-        "No seniority specified; default to standard mid-level industry scope.",
-        "Bangalore market reflects high interchangeability between BI and Data Analyst titles."
+        "Standard data analytics skillset required"
       ]
     },
     "executed_search_queries": [
@@ -374,7 +999,7 @@
         "country_code": "in",
         "max_days_old": 30,
         "page": 1,
-        "results_per_page": 50,
+        "results_per_page": 30,
         "sort_by": "relevance",
         "full_time": null,
         "part_time": null,
@@ -384,48 +1009,44 @@
     ],
     "broadening_attempts": 0,
     "retrieved_posting_counts": {
-      "raw": 63,
-      "unique": 63,
-      "relevant": 63,
-      "irrelevant": 0,
-      "uncertain": 0,
+      "raw": 30,
+      "invalid": 0,
       "duplicates": 0,
-      "invalid": 0
+      "omitted_by_cap": 0,
+      "unique": 30,
+      "relevant": 30,
+      "unverified_constraints": 0,
+      "explicit_conflicts": 0,
+      "irrelevant": 0,
+      "uncertain": 0
     },
-    "relevant_posting_count": 63,
-    "analysed_posting_count": 0,
+    "relevant_posting_count": 30,
+    "analysed_posting_count": 30,
     "target_coverage": {
-      "minimum_postings": 50,
-      "target_postings": 250,
+      "minimum_postings": 15,
+      "target_postings": 30,
       "minimum_reached": true,
-      "target_reached": false,
-      "http_attempt_count": 2,
+      "target_reached": true,
+      "http_attempt_count": 1,
       "retrieval_status": "postings_ready"
     },
     "salary_coverage": {
-      "disclosed_salary_count": 5,
-      "usable_disclosed_salary_count": 5,
+      "disclosed_salary_count": 3,
+      "usable_disclosed_salary_count": 3,
       "predicted_salary_count": 0,
-      "disclosure_coverage": 0.0794,
-      "usable_salary_coverage": 0.0794
+      "disclosure_coverage": 0.1,
+      "usable_salary_coverage": 0.1
     },
     "assumptions": [
       "Inferred country 'in' (India) and currency 'INR' from location 'Bangalore'.",
-      "No seniority specified; default to standard mid-level industry scope.",
-      "Bangalore market reflects high interchangeability between BI and Data Analyst titles."
+      "Standard data analytics skillset required"
     ],
-    "warnings": [
-      "Quota exhausted on model 'gemini-3.8-flash' (primary); halting further calls to this model.",
-      "Minimum relevant posting threshold (50) reached (63), below target (250).",
-      "Gemini quota exhausted; skipped remaining 3 analysis batch(es)."
-    ],
+    "warnings": [],
     "errors": [],
     "limitations": [
       "Observed postings reflect active Adzuna job advertisements only, not total market vacancies or candidate supply.",
-      "Small disclosed salary sample (5 observation(s)); avoid treating percentile estimates as market-wide benchmarks.",
-      "Skill analysis unavailable: 0 relevant postings were successfully analysed by the LLM.",
-      "3 of 3 LLM skill-analysis batch(es) failed or were skipped.",
-      "LLM batch calls used: 0"
+      "Small disclosed salary sample (3 observation(s)); avoid treating percentile estimates as market-wide benchmarks.",
+      "LLM batch calls used: 1"
     ],
     "tool_call_summary": [
       {
@@ -446,9 +1067,9 @@
         "keyword": "Data Analyst",
         "location": "Bangalore",
         "country_code": "in",
-        "api_total_count": 63,
-        "postings_returned": 63,
-        "http_attempts": 2,
+        "api_total_count": 62,
+        "postings_returned": 30,
+        "http_attempts": 1,
         "ok": true,
         "error": null
       }

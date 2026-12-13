@@ -387,10 +387,19 @@ class GeminiClientManager:
         with self._lock:
             return self._budget.to_dict()
 
-    def remaining_run_budget(self, extra_used: int = 0) -> int:
-        """Return remaining provider attempts allowed under LLM_RUN_MAX_CALLS."""
+    def remaining_run_budget(self, state_attempts_used: Optional[int] = None) -> int:
+        """Return remaining provider attempts allowed under LLM_RUN_MAX_CALLS.
+
+        When `state_attempts_used` is supplied by a LangGraph node from checkpointed
+        ScoutState['llm_usage'], budget enforcement uses strictly that thread's count
+        so interleaved or paused sessions never bleed into one another.
+        """
         with self._lock:
-            used = max(self._budget.provider_attempts, extra_used)
+            used = (
+                int(state_attempts_used)
+                if state_attempts_used is not None
+                else self._budget.provider_attempts
+            )
             return max(0, int(self.settings.llm_run_max_calls) - used)
 
     def _scope_for_label(self, label: str) -> str:
@@ -459,9 +468,10 @@ class GeminiClientManager:
             if not self._credentials:
                 return "auth_failed"
 
-            used = self._budget.provider_attempts if run_attempts_used is None else max(
-                self._budget.provider_attempts, run_attempts_used
-            )
+            if run_attempts_used is not None:
+                used = int(run_attempts_used)
+            else:
+                used = self._budget.provider_attempts
             if used >= self.settings.llm_run_max_calls:
                 return "budget_exhausted"
 
@@ -595,11 +605,8 @@ class GeminiClientManager:
 
         if classified.trigger_daily_cooldown:
             delay = classified.retry_delay_seconds
-            cooldown_secs = (
-                max(60.0, delay)
-                if delay is not None
-                else float(self.settings.llm_daily_quota_cooldown_seconds)
-            )
+            default_daily = float(self.settings.llm_daily_quota_cooldown_seconds)
+            cooldown_secs = max(default_daily, delay) if delay is not None else default_daily
             cooldown_until = now + cooldown_secs
             # Apply daily quota exhaustion ONLY to credentials sharing the same quota_scope.
             for cred_label, _, cred_scope in self._credentials:
@@ -736,12 +743,12 @@ class GeminiClientManager:
         invoke_fn: Callable[[Any], Any],
         max_malformed_retries: int = 1,
         max_attempts_budget: Optional[int] = None,
-        prior_run_attempts: int = 0,
+        prior_run_attempts: Optional[int] = None,
     ) -> LLMCallOutcome:
         """Execute an LLM call with bounded retries, scoped failover, and budget enforcement."""
         with self._lock:
             self._budget.logical_operations += 1
-            remaining_run = self.remaining_run_budget(extra_used=prior_run_attempts)
+            remaining_run = self.remaining_run_budget(state_attempts_used=prior_run_attempts)
             if max_attempts_budget is not None:
                 effective_budget = min(max(0, max_attempts_budget), remaining_run)
             else:
@@ -987,7 +994,8 @@ class GeminiClientManager:
                         warnings=warnings,
                     )
 
-        post_status = self.get_availability_status(run_attempts_used=prior_run_attempts + total_attempts)
+        base_used = 0 if prior_run_attempts is None else int(prior_run_attempts)
+        post_status = self.get_availability_status(run_attempts_used=base_used + total_attempts)
         return LLMCallOutcome(
             ok=False,
             attempts=total_attempts,
@@ -1004,7 +1012,7 @@ class GeminiClientManager:
         self,
         messages: list[Any],
         max_attempts_budget: Optional[int] = None,
-        prior_run_attempts: int = 0,
+        prior_run_attempts: Optional[int] = None,
     ) -> LLMCallOutcome:
         return self._execute_with_reliability(
             lambda client: client.invoke(messages),
@@ -1019,7 +1027,7 @@ class GeminiClientManager:
         schema: Type[BaseModel],
         max_schema_retries: int = 1,
         max_attempts_budget: Optional[int] = None,
-        prior_run_attempts: int = 0,
+        prior_run_attempts: Optional[int] = None,
     ) -> LLMCallOutcome:
         def _call(client: Any) -> BaseModel:
             runnable = client.with_structured_output(schema)
@@ -1040,7 +1048,7 @@ class GeminiClientManager:
         messages: list[Any],
         tools: list[Any],
         max_attempts_budget: Optional[int] = None,
-        prior_run_attempts: int = 0,
+        prior_run_attempts: Optional[int] = None,
     ) -> LLMCallOutcome:
         def _call(client: Any) -> Any:
             runnable = client.bind_tools(tools)

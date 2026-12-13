@@ -52,6 +52,7 @@ def render_market_brief_markdown(
     country_code = str(req.get("country_code") or "").lower()
     adzuna_home = ADZUNA_COUNTRY_URLS.get(country_code, "https://www.adzuna.com")
 
+    counts = notes.retrieved_posting_counts or {}
     lines: list[str] = [
         "# Talent Market Intelligence Report",
         "",
@@ -75,9 +76,9 @@ def render_market_brief_markdown(
         f"- **Work Mode**: {req.get('work_mode') or 'Unspecified'}",
         f"- **Currency**: {req.get('currency') or 'Unspecified'}",
         "",
-        "## Hiring Demand",
+        "## Hiring Demand (Primary Confirmed Evidence)",
         "",
-        f"- **Unique Relevant Postings**: {d.relevant_posting_count} (from {d.raw_retrieved_count} raw / {d.unique_retrieved_count} unique retrieved)",
+        f"- **Confirmed Relevant Postings**: {d.relevant_posting_count} (Raw retrieved: {counts.get('raw', d.raw_retrieved_count)} | Invalid: {counts.get('invalid', 0)} | Duplicates removed: {counts.get('duplicates', 0)} | Omitted by cap: {counts.get('omitted_by_cap', 0)} | Unique retained: {counts.get('unique', d.unique_retrieved_count)} | Unverified constraint matches: {counts.get('unverified_constraints', 0)} | Excluded/Irrelevant: {counts.get('irrelevant', 0)})",
         f"- **Recent 7 / 14 / 30 Days**: {d.recent_7_days_count if d.recent_7_days_count is not None else 'N/A'} / "
         f"{d.recent_14_days_count if d.recent_14_days_count is not None else 'N/A'} / "
         f"{d.recent_30_days_count if d.recent_30_days_count is not None else 'N/A'}",
@@ -162,6 +163,27 @@ def render_market_brief_markdown(
     else:
         lines.extend(["Skill extraction unavailable for this run.", ""])
 
+    if brief.broader_market_context is not None:
+        bmc = brief.broader_market_context
+        lines.extend(
+            [
+                "## Broader Market Context (Unverified Constraints — Separate Population)",
+                "",
+                bmc.note,
+                "",
+                f"- **Unverified Constraint Matches**: {bmc.unverified_match_count} (excluded from primary confirmed metrics)",
+                f"- **Explicit Constraint Conflicts Excluded**: {bmc.explicit_conflict_count}",
+                f"- **Distinct Identifiable Employers (Broader Sample)**: {bmc.distinct_employers}",
+                f"- **Disclosed / Usable Salaries (Broader Sample)**: {bmc.disclosed_salary_count} / {bmc.usable_salary_count}"
+                + (
+                    f" (Median: {_fmt_money(bmc.median_salary, bmc.reporting_currency)} / {bmc.salary_period or 'annual'})"
+                    if bmc.median_salary is not None
+                    else ""
+                ),
+                "",
+            ]
+        )
+
     lines.extend(["## Key Market Insights", ""])
     if brief.key_insights:
         for insight in brief.key_insights:
@@ -226,6 +248,21 @@ def render_market_brief_markdown(
             "",
         ]
     )
+
+    if notes.llm_usage:
+        lu = notes.llm_usage
+        lines.extend(
+            [
+                "### Gemini Usage and Budget Summary",
+                "",
+                f"- **Logical LLM Operations**: {lu.get('logical_operations', 0)}",
+                f"- **Actual Provider Inference Attempts**: {lu.get('provider_attempts', 0)} "
+                f"(Succeeded: {lu.get('successful_attempts', 0)}, Failed: {lu.get('failed_attempts', 0)}, Retries: {lu.get('retry_attempts', 0)})",
+                f"- **Failovers & Fallbacks**: Credential failovers={lu.get('credential_failovers', 0)}, Model fallbacks={lu.get('model_fallbacks', 0)}",
+                f"- **Skipped (Budget Exhausted)**: {lu.get('skipped_budget_exhausted', 0)} | **Model Discovery Requests**: {lu.get('model_discovery_requests', 0)}",
+                "",
+            ]
+        )
 
     if notes.clarification_history:
         lines.append("### Clarification History")

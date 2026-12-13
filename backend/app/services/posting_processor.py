@@ -1,12 +1,20 @@
-"""Deterministic normalization, deduplication, and relevance filtering for job postings."""
+"""Deterministic normalization, deduplication, reconciliation, and relevance filtering."""
 
+from dataclasses import dataclass
 import math
 import re
 from datetime import datetime, timezone
 from typing import Any, Optional
 
 from app.schemas.hiring import WorkMode
-from app.schemas.posting import NormalizedJobPosting, RelevanceClassification
+from app.schemas.posting import (
+    ConstraintMatchStatus,
+    CoreMatchStatus,
+    DetectedWorkMode,
+    EvidenceTier,
+    NormalizedJobPosting,
+    RelevanceClassification,
+)
 from app.schemas.search import SearchPlan
 
 # Standard Adzuna country-to-currency conventions for explicit provider markets.
@@ -47,6 +55,63 @@ LOCATION_ALIASES: dict[str, tuple[str, ...]] = {
 STOPWORDS: frozenset[str] = frozenset(
     {"and", "or", "the", "a", "an", "in", "of", "for", "with", "to", "at", "on", "by"}
 )
+
+NON_WORK_HYBRID_PHRASES: tuple[str, ...] = (
+    "hybrid cloud",
+    "hybrid infrastructure",
+    "hybrid architecture",
+    "hybrid platform",
+    "hybrid database",
+    "hybrid ai",
+    "hybrid deployment",
+    "hybrid app",
+    "hybrid mobile",
+    "hybrid car",
+    "hybrid vehicle",
+)
+
+WORK_CONTEXT_SENIORITY_NOISE: tuple[str, ...] = (
+    "senior leadership",
+    "senior management",
+    "senior executive",
+    "senior executives",
+    "senior stakeholder",
+    "senior stakeholders",
+    "senior partner",
+    "senior partners",
+    "report to senior",
+    "reports to senior",
+    "reporting to senior",
+    "work with senior",
+    "working with senior",
+)
+
+
+@dataclass
+class RelevanceEvaluation:
+    """Structured relevance breakdown separating core match from constraint evidence."""
+
+    relevance: RelevanceClassification
+    evidence_tier: EvidenceTier
+    role_status: CoreMatchStatus
+    location_status: CoreMatchStatus
+    seniority_status: ConstraintMatchStatus
+    work_mode_status: ConstraintMatchStatus
+    detected_work_mode: Optional[DetectedWorkMode]
+    reason: str
+
+
+def _contains_phrase(text_lower: str, phrase: str) -> bool:
+    """Match phrase using word boundaries so 'ca' never matches 'can' or 'local'."""
+    cleaned = phrase.strip().lower()
+    if not cleaned:
+        return False
+    pattern = rf"(?<![a-z0-9]){re.escape(cleaned)}(?![a-z0-9])"
+    return bool(re.search(pattern, text_lower))
+
+
+def _contains_any_phrase(text_lower: str, phrases: tuple[str, ...] | list[str]) -> bool:
+    return any(_contains_phrase(text_lower, p) for p in phrases)
 
 
 def parse_salary_is_predicted(value: Any) -> Optional[bool]:
@@ -235,7 +300,7 @@ def _tokenize(text: str) -> list[str]:
     return [tok for tok in re.findall(r"[a-z0-9]+", text.lower()) if tok not in STOPWORDS]
 
 
-def _role_relevance(posting: NormalizedJobPosting, plan: SearchPlan) -> tuple[RelevanceClassification, str]:
+def _role_relevance(posting: NormalizedJobPosting, plan: SearchPlan) -> tuple[CoreMatchStatus, str]:
     title_lower = (posting.title or "").lower()
     desc_lower = (posting.description or "").lower()
     if not title_lower:
@@ -244,15 +309,29 @@ def _role_relevance(posting: NormalizedJobPosting, plan: SearchPlan) -> tuple[Re
     canonical_lower = plan.canonical_role.lower()
 
     # Guard against common unrelated false positives.
-    if "analyst" in canonical_lower and any(
-        bad in title_lower for bad in ("data entry", "entry operator", "telecaller", "typist")
+    if "analyst" in canonical_lower and _contains_any_phrase(
+        title_lower, ("data entry", "entry operator", "telecaller", "typist")
     ):
-        return "irrelevant", "Title matches clerical/data-entry role rather than analyst."
+        return "mismatch", "Title matches clerical/data-entry role rather than analyst."
 
-    if any(tok in canonical_lower for tok in ("software", "backend", "frontend", "full stack", "web", "devops", "cloud", "data engineer")):
-        if any(
-            bad in title_lower
-            for bad in (
+    if "data analyst" in canonical_lower and _contains_phrase(title_lower, "business analyst"):
+        # Business Analyst should not automatically match Data Analyst without data-analytics evidence.
+        if _contains_any_phrase(desc_lower, ("sql", "power bi", "tableau", "data analysis", "data analytics")):
+            return "uncertain", "Title is Business Analyst with data-analytics keywords in description."
+        return "mismatch", "Title is Business Analyst without supporting Data Analyst evidence."
+
+    if any(
+        tok in canonical_lower
+        for tok in ("software", "backend", "frontend", "full stack", "web", "devops", "cloud", "data engineer")
+    ):
+        if _contains_any_phrase(
+            title_lower,
+            (
+                "sales engineer",
+                "pre-sales engineer",
+                "presales engineer",
+                "field service engineer",
+                "customer engineer",
                 "civil engineer",
                 "mechanical engineer",
                 "electrical engineer",
@@ -260,166 +339,322 @@ def _role_relevance(posting: NormalizedJobPosting, plan: SearchPlan) -> tuple[Re
                 "structural engineer",
                 "stationary engineer",
                 "hvac engineer",
-            )
+            ),
         ):
-            return "irrelevant", "Title belongs to a non-software engineering discipline."
+            return "mismatch", "Title belongs to a non-software/commercial engineering discipline."
 
     title_tokens = set(_tokenize(title_lower))
     for variant in plan.title_variants:
         var_lower = variant.lower()
-        if var_lower in title_lower:
-            return "relevant", f"Title matches approved role variant '{variant}'."
+        if _contains_phrase(title_lower, var_lower):
+            return "matched", f"Title matches approved role variant '{variant}'."
 
         var_tokens = set(_tokenize(var_lower))
         if var_tokens and var_tokens.issubset(title_tokens):
-            return "relevant", f"Title contains all core tokens for '{variant}'."
+            return "matched", f"Title contains all core tokens for '{variant}'."
 
-    # Check whether the description supports the role when the title itself didn't match cleanly.
-    if any(variant.lower() in desc_lower for variant in plan.title_variants):
+    if any(_contains_phrase(desc_lower, variant.lower()) for variant in plan.title_variants):
         return "uncertain", "Title does not directly match target variants, though description mentions them."
 
-    return "irrelevant", "Title does not match canonical role or approved variants."
+    return "mismatch", "Title does not match canonical role or approved variants."
 
 
-def _location_matches(posting: NormalizedJobPosting, plan: SearchPlan) -> tuple[bool, bool, str]:
-    """Return (is_match, is_uncertain, reason) for geographical scope."""
+def _location_matches(posting: NormalizedJobPosting, plan: SearchPlan) -> tuple[CoreMatchStatus, str]:
+    """Return ('matched' | 'uncertain' | 'mismatch', reason) for geographical scope."""
     if not plan.location:
-        return True, False, ""
+        return "matched", ""
 
     loc_parts = [part.strip().lower() for part in plan.location.split(",") if part.strip()]
-    # Ignore pure country suffix when checking city/state inside that country endpoint.
-    country_words = {"india", "united states", "usa", "us", "uk", "united kingdom", "canada", "australia", "germany"}
+    country_words = {
+        "india",
+        "united states",
+        "usa",
+        "us",
+        "uk",
+        "united kingdom",
+        "canada",
+        "australia",
+        "germany",
+    }
     specific_parts = [p for p in loc_parts if p not in country_words]
     if not specific_parts:
-        return True, False, ""
+        return "matched", ""
 
     posting_loc = (posting.location or "").lower()
     posting_desc = (posting.description or "").lower()
 
     if not posting_loc:
-        # Check description before marking uncertain.
         for part in specific_parts:
             aliases = LOCATION_ALIASES.get(part, (part,))
-            if any(alias in posting_desc for alias in aliases):
-                return True, False, "Description mentions target location."
-        return False, True, "Posting location field is missing."
+            if _contains_any_phrase(posting_desc, aliases):
+                return "matched", "Description confirms target location."
+        return "uncertain", "Posting location field is missing."
 
     for part in specific_parts:
         aliases = LOCATION_ALIASES.get(part, (part,))
-        if any(alias in posting_loc for alias in aliases):
-            return True, False, ""
+        if _contains_any_phrase(posting_loc, aliases):
+            return "matched", f"Location matches '{plan.location}'."
 
-    # Allow if posting_loc is country-level (e.g. 'India' or 'US') and description names city/state.
-    if any(alias in posting_desc for part in specific_parts for alias in LOCATION_ALIASES.get(part, (part,))):
-        return True, False, "Description mentions target location."
-
+    # Only fall back to description if posting_loc itself is broader country-level (never accept unrelated city!).
     if posting_loc in country_words:
-        return False, True, f"Posting location '{posting.location}' is broader than '{plan.location}'."
+        if any(_contains_any_phrase(posting_desc, LOCATION_ALIASES.get(part, (part,))) for part in specific_parts):
+            return "matched", "Description specifies target city inside country-level listing."
+        return "uncertain", f"Posting location '{posting.location}' is country-level, broader than '{plan.location}'."
 
-    return False, False, f"Posting location '{posting.location}' does not match '{plan.location}'."
+    return "mismatch", f"Posting location '{posting.location}' does not match '{plan.location}'."
 
 
-def _seniority_matches(posting: NormalizedJobPosting, requested: str) -> tuple[bool, bool, str]:
+def _strip_contextual_phrases(text_lower: str, phrases: tuple[str, ...]) -> str:
+    cleaned = text_lower
+    for phrase in phrases:
+        cleaned = re.sub(rf"(?<![a-z0-9]){re.escape(phrase)}(?![a-z0-9])", " ", cleaned)
+    return cleaned
+
+
+def _seniority_matches(
+    posting: NormalizedJobPosting,
+    requested: Optional[str],
+) -> tuple[ConstraintMatchStatus, str]:
+    if not requested or not requested.strip():
+        return "not_requested", ""
+
     req = requested.strip().lower()
-    text = f"{posting.title or ''} {posting.description or ''}".lower()
+    title_lower = (posting.title or "").lower()
+    desc_clean = _strip_contextual_phrases(
+        (posting.description or "").lower(),
+        WORK_CONTEXT_SENIORITY_NOISE,
+    )
 
-    tier_keywords = {
+    tier_keywords: dict[str, tuple[str, ...]] = {
         "intern": ("intern", "internship"),
-        "junior": ("junior", "jr.", "jr ", "entry level", "entry-level", "fresher", "graduate"),
+        "junior": ("junior", "jr", "entry level", "entry-level", "fresher", "graduate", "trainee"),
         "mid": ("mid-level", "mid level", "intermediate"),
-        "senior": ("senior", "sr.", "sr ", "staff", "principal", "lead"),
+        "senior": ("senior", "sr", "staff", "principal", "lead"),
     }
 
     target_tier = None
     for tier, kws in tier_keywords.items():
-        if tier in req or any(kw in req for kw in kws):
+        if tier == req or _contains_any_phrase(req, kws):
             target_tier = tier
             break
 
     if target_tier is None:
-        return (True, False, "") if req in text else (False, True, f"No explicit '{requested}' seniority evidence.")
+        if _contains_phrase(title_lower, req) or _contains_phrase(desc_clean, req):
+            return "confirmed", f"Explicitly matches requested seniority '{requested}'."
+        return "unknown", f"No explicit '{requested}' seniority evidence."
 
-    if any(kw in text for kw in tier_keywords[target_tier]):
-        return True, False, ""
+    # Check title first for both confirmation and explicit conflict.
+    if _contains_any_phrase(title_lower, tier_keywords[target_tier]):
+        return "confirmed", f"Posting title confirms '{requested}' seniority."
 
-    # Explicit conflict check.
     for other_tier, kws in tier_keywords.items():
-        if other_tier != target_tier and any(kw in (posting.title or "").lower() for kw in kws):
-            return False, False, f"Posting title indicates '{other_tier}' rather than '{requested}'."
+        if other_tier != target_tier and _contains_any_phrase(title_lower, kws):
+            return "conflict", f"Posting title indicates '{other_tier}' rather than '{requested}'."
 
-    return False, True, f"Missing explicit seniority evidence for '{requested}'."
+    # Check cleaned description for explicit role-level seniority phrases.
+    if target_tier == "senior":
+        desc_senior_phrases = (
+            "senior role",
+            "senior position",
+            "senior-level",
+            "senior level",
+            "senior analyst",
+            "senior engineer",
+            "senior developer",
+            "senior specialist",
+            "lead role",
+            "principal role",
+        )
+        if _contains_any_phrase(desc_clean, desc_senior_phrases):
+            return "confirmed", f"Description confirms '{requested}' role level."
+    elif _contains_any_phrase(desc_clean, tier_keywords[target_tier]):
+        return "confirmed", f"Description confirms '{requested}' seniority."
+
+    return "unknown", f"Undisclosed seniority (missing explicit '{requested}' evidence)."
 
 
-def _work_mode_matches(posting: NormalizedJobPosting, requested: WorkMode) -> tuple[bool, bool, str]:
-    text = f"{posting.title or ''} {posting.location or ''} {posting.description or ''}".lower()
-    has_remote = any(tok in text for tok in ("remote", "work from home", "wfh", "telecommute"))
-    has_hybrid = "hybrid" in text
-    has_onsite = any(tok in text for tok in ("onsite", "on-site", "on site", "in-office", "in office"))
+def _detect_work_mode(posting: NormalizedJobPosting) -> Optional[DetectedWorkMode]:
+    raw_text = f"{posting.title or ''} {posting.location or ''} {posting.description or ''}".lower()
+    cleaned_for_hybrid = _strip_contextual_phrases(raw_text, NON_WORK_HYBRID_PHRASES)
+    cleaned_for_remote = _strip_contextual_phrases(
+        cleaned_for_hybrid,
+        ("not remote", "no remote", "non-remote", "non remote"),
+    )
 
-    if requested == WorkMode.REMOTE:
-        if has_remote:
-            return True, False, ""
-        if has_onsite or has_hybrid:
-            return False, False, "Posting specifies onsite/hybrid rather than remote."
-        return False, True, "Missing work-mode evidence for remote requirement."
+    has_hybrid = bool(
+        _contains_any_phrase(
+            cleaned_for_hybrid,
+            (
+                "hybrid",
+                "hybrid work",
+                "hybrid working",
+                "hybrid schedule",
+                "hybrid workplace",
+                "hybrid environment",
+                "days in office",
+            ),
+        )
+    )
+    has_remote = _contains_any_phrase(
+        cleaned_for_remote,
+        ("remote", "fully remote", "100% remote", "work from home", "wfh", "telecommute"),
+    )
+    has_onsite = _contains_any_phrase(
+        cleaned_for_hybrid,
+        ("onsite", "on-site", "on site", "in-office", "in office", "work from office", "wfo"),
+    )
 
-    if requested == WorkMode.HYBRID:
-        if has_hybrid:
-            return True, False, ""
-        if has_onsite and not has_remote:
-            return False, False, "Posting specifies onsite rather than hybrid."
-        return False, True, "Missing work-mode evidence for hybrid requirement."
+    if has_hybrid:
+        return "hybrid"
+    # Only classify remote if explicitly remote and NOT explicitly strictly onsite.
+    if has_remote and has_onsite:
+        # Both 'remote' and 'onsite' together without 'hybrid' is ambiguous unless clarified; avoid guessing hybrid.
+        return None
+    if has_remote:
+        return "remote"
+    if has_onsite:
+        return "onsite"
+    return None
 
-    if requested == WorkMode.ONSITE:
-        if has_onsite:
-            return True, False, ""
-        if has_remote and not has_onsite:
-            return False, False, "Posting specifies remote rather than onsite."
-        return False, True, "Missing work-mode evidence for onsite requirement."
 
-    return True, False, ""
+def _work_mode_matches(
+    posting: NormalizedJobPosting,
+    requested: Optional[WorkMode],
+) -> tuple[ConstraintMatchStatus, Optional[DetectedWorkMode], str]:
+    detected = _detect_work_mode(posting)
+    if requested is None:
+        return "not_requested", detected, ""
+
+    if detected is None:
+        return "unknown", None, f"Work mode is undisclosed (requested '{requested.value}')."
+
+    if detected == requested.value:
+        return "confirmed", detected, f"Explicitly confirms '{requested.value}' work mode."
+
+    return (
+        "conflict",
+        detected,
+        f"Posting specifies '{detected}' work mode rather than requested '{requested.value}'.",
+    )
+
+
+def evaluate_posting_relevance(
+    posting: NormalizedJobPosting,
+    plan: SearchPlan,
+) -> RelevanceEvaluation:
+    """Evaluate core role, location, seniority, and work-mode evidence separately."""
+    role_status, role_reason = _role_relevance(posting, plan)
+    if role_status == "mismatch":
+        return RelevanceEvaluation(
+            relevance="irrelevant",
+            evidence_tier="irrelevant",
+            role_status=role_status,
+            location_status="uncertain",
+            seniority_status="not_requested",
+            work_mode_status="not_requested",
+            detected_work_mode=None,
+            reason=role_reason,
+        )
+
+    loc_status, loc_reason = _location_matches(posting, plan)
+    if loc_status == "mismatch":
+        return RelevanceEvaluation(
+            relevance="irrelevant",
+            evidence_tier="irrelevant",
+            role_status=role_status,
+            location_status=loc_status,
+            seniority_status="not_requested",
+            work_mode_status="not_requested",
+            detected_work_mode=None,
+            reason=loc_reason,
+        )
+
+    sen_status, sen_reason = _seniority_matches(posting, plan.seniority)
+    wm_status, detected_wm, wm_reason = _work_mode_matches(posting, plan.work_mode)
+
+    if sen_status == "conflict":
+        return RelevanceEvaluation(
+            relevance="irrelevant",
+            evidence_tier="explicit_constraint_conflict",
+            role_status=role_status,
+            location_status=loc_status,
+            seniority_status=sen_status,
+            work_mode_status=wm_status,
+            detected_work_mode=detected_wm,
+            reason=sen_reason,
+        )
+
+    if wm_status == "conflict":
+        return RelevanceEvaluation(
+            relevance="irrelevant",
+            evidence_tier="explicit_constraint_conflict",
+            role_status=role_status,
+            location_status=loc_status,
+            seniority_status=sen_status,
+            work_mode_status=wm_status,
+            detected_work_mode=detected_wm,
+            reason=wm_reason,
+        )
+
+    unverified_reasons: list[str] = []
+    if role_status == "uncertain":
+        unverified_reasons.append(role_reason)
+    if loc_status == "uncertain":
+        unverified_reasons.append(loc_reason)
+    if sen_status == "unknown":
+        unverified_reasons.append(sen_reason)
+    if wm_status == "unknown":
+        unverified_reasons.append(wm_reason)
+
+    if unverified_reasons:
+        return RelevanceEvaluation(
+            relevance="uncertain",
+            evidence_tier="unverified_constraint_match",
+            role_status=role_status,
+            location_status=loc_status,
+            seniority_status=sen_status,
+            work_mode_status=wm_status,
+            detected_work_mode=detected_wm,
+            reason="; ".join(unverified_reasons),
+        )
+
+    confirmed_parts = [role_reason]
+    if sen_reason:
+        confirmed_parts.append(sen_reason)
+    if wm_reason:
+        confirmed_parts.append(wm_reason)
+    return RelevanceEvaluation(
+        relevance="relevant",
+        evidence_tier="confirmed_match",
+        role_status=role_status,
+        location_status=loc_status,
+        seniority_status=sen_status,
+        work_mode_status=wm_status,
+        detected_work_mode=detected_wm,
+        reason="; ".join(p for p in confirmed_parts if p),
+    )
 
 
 def classify_posting_relevance(
     posting: NormalizedJobPosting,
     plan: SearchPlan,
 ) -> tuple[RelevanceClassification, str]:
-    """Classify a single normalized posting deterministically against the SearchPlan."""
-    role_class, role_reason = _role_relevance(posting, plan)
-    if role_class == "irrelevant":
-        return "irrelevant", role_reason
-
-    loc_ok, loc_uncertain, loc_reason = _location_matches(posting, plan)
-    if not loc_ok and not loc_uncertain:
-        return "irrelevant", loc_reason
-
-    if plan.seniority:
-        sen_ok, sen_uncertain, sen_reason = _seniority_matches(posting, plan.seniority)
-        if not sen_ok and not sen_uncertain:
-            return "irrelevant", sen_reason
-        if sen_uncertain:
-            return "uncertain", sen_reason
-
-    if plan.work_mode is not None:
-        wm_ok, wm_uncertain, wm_reason = _work_mode_matches(posting, plan.work_mode)
-        if not wm_ok and not wm_uncertain:
-            return "irrelevant", wm_reason
-        if wm_uncertain:
-            return "uncertain", wm_reason
-
-    if role_class == "uncertain":
-        return "uncertain", role_reason
-    if loc_uncertain:
-        return "uncertain", loc_reason
-
-    return "relevant", role_reason
+    """Backward-compatible tuple interface returning (relevance, reason)."""
+    ev = evaluate_posting_relevance(posting, plan)
+    return ev.relevance, ev.reason
 
 
 def process_raw_postings(
     raw_postings: list[dict[str, Any]],
     plan: SearchPlan,
+    max_unique_postings: Optional[int] = None,
 ) -> dict[str, Any]:
-    """Normalize, deduplicate, and classify raw postings with exact denominator counts."""
+    """Normalize, deduplicate, cap, and classify raw postings with exact invariants.
+
+    Invariant:
+      raw_count == invalid_posting_count + duplicate_count + unique_count + omitted_unique_count
+      unique_count == relevant_count + uncertain_relevance_count + irrelevant_count
+    """
     normalized_list: list[NormalizedJobPosting] = []
     invalid_count = 0
 
@@ -431,30 +666,55 @@ def process_raw_postings(
             normalized_list.append(norm)
 
     unique_postings, duplicate_count = deduplicate_postings(normalized_list)
+    cap = max_unique_postings if max_unique_postings is not None else plan.max_unique_postings
+    omitted_unique_count = 0
+    if cap is not None and cap >= 0 and len(unique_postings) > cap:
+        omitted_unique_count = len(unique_postings) - cap
+        unique_postings = unique_postings[:cap]
 
-    relevant_postings: list[NormalizedJobPosting] = []
+    confirmed_postings: list[NormalizedJobPosting] = []
+    unverified_constraint_postings: list[NormalizedJobPosting] = []
     irrelevant_count = 0
     uncertain_count = 0
+    explicit_conflict_count = 0
+    unverified_constraint_count = 0
 
     for posting in unique_postings:
-        rel_class, reason = classify_posting_relevance(posting, plan)
-        posting.relevance = rel_class
-        posting.relevance_reason = reason
-        if rel_class == "relevant":
-            relevant_postings.append(posting)
-        elif rel_class == "irrelevant":
-            irrelevant_count += 1
-        else:
+        ev = evaluate_posting_relevance(posting, plan)
+        posting.relevance = ev.relevance
+        posting.evidence_tier = ev.evidence_tier
+        posting.role_match_status = ev.role_status
+        posting.location_match_status = ev.location_status
+        posting.seniority_match_status = ev.seniority_status
+        posting.work_mode_match_status = ev.work_mode_status
+        posting.detected_work_mode = ev.detected_work_mode
+        posting.relevance_reason = ev.reason
+
+        if ev.evidence_tier == "confirmed_match":
+            confirmed_postings.append(posting)
+        elif ev.evidence_tier == "unverified_constraint_match":
             uncertain_count += 1
+            if ev.role_status == "matched" and ev.location_status == "matched":
+                unverified_constraint_count += 1
+                unverified_constraint_postings.append(posting)
+        elif ev.evidence_tier == "explicit_constraint_conflict":
+            irrelevant_count += 1
+            explicit_conflict_count += 1
+        else:
+            irrelevant_count += 1
 
     return {
         "raw_count": len(raw_postings),
         "invalid_posting_count": invalid_count,
         "duplicate_count": duplicate_count,
+        "omitted_unique_count": omitted_unique_count,
         "unique_count": len(unique_postings),
         "normalized_postings": [p.model_dump(mode="json") for p in unique_postings],
-        "relevant_postings": [p.model_dump(mode="json") for p in relevant_postings],
-        "relevant_count": len(relevant_postings),
+        "relevant_postings": [p.model_dump(mode="json") for p in confirmed_postings],
+        "unverified_postings": [p.model_dump(mode="json") for p in unverified_constraint_postings],
+        "relevant_count": len(confirmed_postings),
+        "unverified_constraint_count": unverified_constraint_count,
+        "explicit_conflict_count": explicit_conflict_count,
         "irrelevant_count": irrelevant_count,
         "uncertain_relevance_count": uncertain_count,
     }

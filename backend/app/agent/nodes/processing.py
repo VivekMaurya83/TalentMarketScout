@@ -28,12 +28,20 @@ def process_postings(state: ScoutState) -> dict[str, Any]:
         }
 
     raw_postings = list(state.get("raw_postings", []))
-    processed = process_raw_postings(raw_postings, plan=plan)
+    processed = process_raw_postings(
+        raw_postings,
+        plan=plan,
+        max_unique_postings=plan.max_unique_postings,
+    )
 
     return {
         "normalized_postings": processed["normalized_postings"],
         "relevant_postings": processed["relevant_postings"],
+        "unverified_postings": processed["unverified_postings"],
         "relevant_count": processed["relevant_count"],
+        "unverified_constraint_count": processed["unverified_constraint_count"],
+        "explicit_conflict_count": processed["explicit_conflict_count"],
+        "omitted_unique_count": processed["omitted_unique_count"],
         "duplicate_count": processed["duplicate_count"],
         "irrelevant_count": processed["irrelevant_count"],
         "invalid_posting_count": processed["invalid_posting_count"],

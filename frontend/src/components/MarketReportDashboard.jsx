@@ -203,6 +203,14 @@ function CollapsibleRunNotes({ runNotes }) {
     },
   ];
 
+  if (runNotes.llm_usage && Object.keys(runNotes.llm_usage).length > 0) {
+    sections.push({
+      id: "gemini_usage",
+      title: `Gemini Usage & Budget (${runNotes.llm_usage.logical_operations ?? 0} logical ops / ${runNotes.llm_usage.provider_attempts ?? 0} attempts)`,
+      content: runNotes.llm_usage,
+    });
+  }
+
   return (
     <section className="rounded-xl bg-navy-900 border border-slate-800/90 p-5 space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -266,6 +274,7 @@ export default function MarketReportDashboard({
     hiring_demand: demand,
     compensation,
     in_demand_skills: skills,
+    broader_market_context: broaderContext,
     key_insights: keyInsights = [],
     hiring_recommendations: recommendations,
     hiring_outlook: outlook,
@@ -273,9 +282,43 @@ export default function MarketReportDashboard({
     run_notes: runNotes,
   } = report;
 
+  const counts = runNotes?.retrieved_posting_counts || {};
+  const duplicatesRemoved = counts.duplicates ?? counts.duplicate ?? 0;
+  const unverifiedMatches =
+    counts.unverified_constraints ?? broaderContext?.unverified_match_count ?? 0;
+  const excludedCount = counts.irrelevant ?? 0;
+  const invalidCount = counts.invalid ?? 0;
+
+  const partialReasons = [];
+  if ((demand?.unique_retrieved_count ?? 0) === 0) {
+    partialReasons.push("No job postings were retrieved from Adzuna.");
+  } else if ((demand?.relevant_posting_count ?? 0) === 0) {
+    partialReasons.push(
+      unverifiedMatches > 0
+        ? `No confirmed constraint matches (0 confirmed; ${unverifiedMatches} broader role/location match(es) lacked explicit constraint details).`
+        : "No postings matched all requested core role, location, and constraint rules."
+    );
+  }
+  if ((compensation?.usable_disclosed_salary_count ?? 0) === 0) {
+    partialReasons.push("Insufficient employer-disclosed salary data.");
+  }
+  if (skills?.extraction_method === "unavailable") {
+    partialReasons.push("Skill extraction unavailable (see provider/budget caveats).");
+  } else if ((skills?.analysis_coverage ?? 1) < 1 && (demand?.relevant_posting_count ?? 0) > 0) {
+    partialReasons.push(
+      `Incomplete skill analysis (${skills?.successfully_analysed_postings ?? 0}/${skills?.total_relevant_postings ?? 0} postings analysed).`
+    );
+  }
+  (runNotes?.warnings || []).forEach((w) => {
+    const low = String(w).toLowerCase();
+    if (low.includes("quota") || low.includes("budget") || low.includes("temporarily unavailable")) {
+      partialReasons.push(String(w));
+    }
+  });
+
   const reqs = metadata?.validated_requirements || {};
   const statusMeta = getStatusBadgeMeta(metadata?.report_status);
-  const canBackendExport = Boolean(activeThreadId && !activeSample);
+  const canDownloadExport = Boolean(activeThreadId || activeSample?.sample_id);
 
   const recencyData = [
     { window: "Last 7 Days", count: demand?.recent_7_days_count ?? 0 },
@@ -347,7 +390,7 @@ export default function MarketReportDashboard({
               </span>
             </div>
 
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-50 tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-50 tracking-tight break-words">
               {reqs.role || "Talent Market Report"}
               {reqs.location ? ` — ${reqs.location}` : ""}
             </h1>
@@ -388,12 +431,14 @@ export default function MarketReportDashboard({
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
-              disabled={!canBackendExport || isExporting}
+              disabled={!canDownloadExport || isExporting}
               onClick={() => onExportReport("json")}
               title={
-                canBackendExport
-                  ? "Download validated report as JSON"
-                  : "Live backend exports are available for executed runs"
+                canDownloadExport
+                  ? activeSample
+                    ? "Download saved sample report as JSON"
+                    : "Download validated report as JSON"
+                  : "Report download unavailable"
               }
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-45 disabled:cursor-not-allowed border border-slate-700 text-xs font-medium text-slate-100 transition-colors"
             >
@@ -402,12 +447,14 @@ export default function MarketReportDashboard({
             </button>
             <button
               type="button"
-              disabled={!canBackendExport || isExporting}
+              disabled={!canDownloadExport || isExporting}
               onClick={() => onExportReport("markdown")}
               title={
-                canBackendExport
-                  ? "Download formatted executive brief as Markdown"
-                  : "Live backend exports are available for executed runs"
+                canDownloadExport
+                  ? activeSample
+                    ? "Download saved sample report as Markdown"
+                    : "Download formatted executive brief as Markdown"
+                  : "Report download unavailable"
               }
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-xs font-medium text-white transition-colors"
             >
@@ -427,11 +474,20 @@ export default function MarketReportDashboard({
 
         {/* Report limitations banner when report_ready_with_limitations */}
         {metadata?.report_status === "report_ready_with_limitations" && (
-          <div className="rounded-lg bg-amber-500/10 border border-amber-500/30 px-4 py-2.5 flex items-start gap-2.5 text-xs text-amber-200">
-            <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
-            <span>
-              This report completed with analytical or retrieval limitations (see section caveats and Run Notes below). Missing metrics are explicitly marked Unavailable.
-            </span>
+          <div className="rounded-lg bg-amber-500/10 border border-amber-500/30 px-4 py-3 space-y-1 text-xs text-amber-200">
+            <div className="flex items-start gap-2.5 font-medium">
+              <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
+              <span>
+                Completed with analytical or retrieval limitations. Missing values are explicitly marked Unavailable rather than zero.
+              </span>
+            </div>
+            {partialReasons.length > 0 && (
+              <ul className="list-disc pl-8 space-y-0.5 text-[11px] text-amber-200/90">
+                {partialReasons.slice(0, 5).map((reason, idx) => (
+                  <li key={idx}>{reason}</li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
       </section>
@@ -440,14 +496,14 @@ export default function MarketReportDashboard({
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-xl bg-navy-900 border border-slate-800/90 p-4 space-y-1.5">
           <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Relevant Postings</span>
+            <span>Confirmed Relevant</span>
             <Target className="h-4 w-4 text-indigo-400" />
           </div>
           <div className="text-2xl font-bold font-mono text-slate-50">
             {formatInteger(demand?.relevant_posting_count)}
           </div>
           <div className="text-xs text-slate-400">
-            From {formatInteger(demand?.unique_retrieved_count)} unique (
+            {formatInteger(demand?.unique_retrieved_count)} unique retained (
             {formatInteger(demand?.raw_retrieved_count)} raw)
           </div>
         </div>
@@ -516,7 +572,7 @@ export default function MarketReportDashboard({
             <ConfidenceBadge confidence={demand?.confidence} />
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
             <div className="rounded-lg bg-navy-950/80 border border-slate-800 p-3">
               <div className="text-slate-400">Target / Min</div>
               <div className="font-mono text-slate-100 mt-1">
@@ -531,22 +587,21 @@ export default function MarketReportDashboard({
               </div>
             </div>
             <div className="rounded-lg bg-navy-950/80 border border-slate-800 p-3">
-              <div className="text-slate-400">Search Filter</div>
+              <div className="text-slate-400">Evidence Classification</div>
               <div className="font-mono text-slate-100 mt-1">
-                {demand?.relevant_posting_count} relevant
+                {demand?.relevant_posting_count} confirmed
               </div>
               <div className="text-[11px] text-slate-400 mt-0.5">
-                {runNotes?.retrieved_posting_counts?.irrelevant ?? 0} irrel. /{" "}
-                {runNotes?.retrieved_posting_counts?.uncertain ?? 0} unc.
+                {unverifiedMatches} unverified / {excludedCount} excluded
               </div>
             </div>
             <div className="rounded-lg bg-navy-950/80 border border-slate-800 p-3">
-              <div className="text-slate-400">Duplicates Removed</div>
+              <div className="text-slate-400">Reconciliation</div>
               <div className="font-mono text-slate-100 mt-1">
-                {runNotes?.retrieved_posting_counts?.duplicate ?? 0}
+                {duplicatesRemoved} duplicates
               </div>
               <div className="text-[11px] text-slate-400 mt-0.5">
-                Across queries
+                {invalidCount} invalid • {formatInteger(skills?.successfully_analysed_postings ?? 0)} analysed
               </div>
             </div>
           </div>
@@ -738,7 +793,7 @@ export default function MarketReportDashboard({
           </div>
         </div>
 
-        {skills?.extraction_method === "unavailable" || skillsData.length === 0 ? (
+          {skills?.extraction_method === "unavailable" || skillsData.length === 0 ? (
           <div className="rounded-lg bg-amber-500/10 border border-amber-500/30 p-4 space-y-2 text-xs text-amber-200">
             <div className="font-semibold">
               Skill Extraction Unavailable for This Run
@@ -815,6 +870,56 @@ export default function MarketReportDashboard({
         )}
       </section>
 
+      {/* Broader Market Context (Separately Labelled Unverified Constraints) */}
+      {broaderContext && (
+        <section className="rounded-xl bg-amber-950/15 border border-amber-500/35 p-5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-amber-200">
+                Broader Market Context (Unverified Constraints)
+              </h2>
+              <p className="text-xs text-slate-300 mt-0.5">
+                Separate population of role/location matches missing explicit seniority or work-mode disclosures — never merged into primary confirmed metrics.
+              </p>
+            </div>
+            <span className="px-2.5 py-1 rounded border border-amber-500/30 bg-amber-500/10 text-xs font-mono text-amber-200 shrink-0">
+              {broaderContext.unverified_match_count} unverified match(es)
+            </span>
+          </div>
+
+          <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+            {broaderContext.note}
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div className="rounded-lg bg-navy-950/75 border border-slate-800 p-3">
+              <div className="text-slate-400">Broader Employers</div>
+              <div className="font-mono text-slate-100 mt-1">
+                {formatInteger(broaderContext.distinct_employers)}
+              </div>
+            </div>
+            <div className="rounded-lg bg-navy-950/75 border border-slate-800 p-3">
+              <div className="text-slate-400">Explicit Conflicts Excluded</div>
+              <div className="font-mono text-rose-300 mt-1">
+                {formatInteger(broaderContext.explicit_conflict_count)}
+              </div>
+            </div>
+            <div className="rounded-lg bg-navy-950/75 border border-slate-800 p-3">
+              <div className="text-slate-400">Broader Median Salary</div>
+              <div className="font-mono text-slate-100 mt-1">
+                {broaderContext.median_salary !== null && broaderContext.median_salary !== undefined
+                  ? formatCurrencyValue(
+                      broaderContext.median_salary,
+                      broaderContext.reporting_currency,
+                      broaderContext.salary_period
+                    )
+                  : "Unavailable"}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Recommendations + Hiring Outlook */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <section className="lg:col-span-2 rounded-xl bg-navy-900 border border-slate-800/90 p-5 space-y-4">
@@ -877,7 +982,9 @@ export default function MarketReportDashboard({
               </div>
             ) : (
               <div className="text-xs text-amber-300">
-                Priority skills unavailable due to missing skill extraction coverage.
+                {demand?.relevant_posting_count === 0
+                  ? "Priority skills unavailable (no postings confirmed all requested constraints)."
+                  : "Priority skills unavailable due to missing skill extraction coverage."}
               </div>
             )}
             <p className="text-xs text-slate-400 leading-relaxed">
@@ -902,8 +1009,10 @@ export default function MarketReportDashboard({
               {outlook?.classification || "Competitive"}
             </span>
             {outlook?.is_provisional && (
-              <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-[11px] text-slate-300">
-                Provisional
+              <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-[11px] font-medium text-amber-200">
+                {outlook?.supporting_posting_count === 0
+                  ? "Provisional — Not Established by Confirmed Evidence"
+                  : "Provisional"}
               </span>
             )}
           </div>

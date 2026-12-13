@@ -5,6 +5,15 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 RelevanceClassification = Literal["relevant", "uncertain", "irrelevant"]
+EvidenceTier = Literal[
+    "confirmed_match",
+    "unverified_constraint_match",
+    "explicit_constraint_conflict",
+    "irrelevant",
+]
+CoreMatchStatus = Literal["matched", "uncertain", "mismatch"]
+ConstraintMatchStatus = Literal["confirmed", "conflict", "unknown", "not_requested"]
+DetectedWorkMode = Literal["hybrid", "remote", "onsite"]
 
 
 class NormalizedJobPosting(BaseModel):
@@ -34,4 +43,10 @@ class NormalizedJobPosting(BaseModel):
     source_query: Optional[str] = None
     source_queries: list[str] = Field(default_factory=list)
     relevance: RelevanceClassification = "uncertain"
+    evidence_tier: EvidenceTier = "unverified_constraint_match"
+    role_match_status: CoreMatchStatus = "uncertain"
+    location_match_status: CoreMatchStatus = "uncertain"
+    seniority_match_status: ConstraintMatchStatus = "not_requested"
+    work_mode_match_status: ConstraintMatchStatus = "not_requested"
+    detected_work_mode: Optional[DetectedWorkMode] = None
     relevance_reason: Optional[str] = None
