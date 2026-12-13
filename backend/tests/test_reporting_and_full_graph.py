@@ -445,4 +445,52 @@ def test_validation_strips_fabricated_ids_and_rejects_invented_salary_band():
     assert fixed_brief.key_insights == []  # Fabricated insight stripped
     assert fixed_brief.hiring_recommendations.salary_band.status == "unavailable"
     assert fixed_brief.hiring_recommendations.salary_band.recommended_min is None
-    assert fixed_brief.hiring_outlook.confidence == "Medium"
+    assert fixed_brief.hiring_outlook.confidence == "Low"
+
+
+def test_outlook_confidence_capped_at_low_when_skills_unavailable():
+    from app.schemas.analysis import CompensationMetrics, DemandMetrics, SkillMetrics
+    from app.services.confidence import score_outlook_confidence
+
+    cfg = _cfg()
+    demand = DemandMetrics(
+        relevant_posting_count=63,
+        raw_retrieved_count=63,
+        unique_retrieved_count=63,
+        distinct_identifiable_employers=55,
+        unknown_employer_count=0,
+        actual_search_window_days=30,
+        observation_timestamp="2026-12-13T10:00:00Z",
+        target_postings=250,
+        minimum_postings=50,
+        target_reached=False,
+        minimum_reached=True,
+        confidence="High",
+        confidence_rationale="Observed sample only.",
+    )
+    comp = CompensationMetrics(
+        reporting_currency="INR",
+        salary_period="annual",
+        total_relevant_postings=63,
+        disclosed_salary_count=5,
+        usable_disclosed_salary_count=5,
+        predicted_salary_count=0,
+        unknown_prediction_flag_count=0,
+        missing_salary_count=58,
+        invalid_or_incompatible_salary_count=0,
+        disclosure_coverage=0.08,
+        usable_salary_coverage=0.08,
+        confidence="Low",
+        confidence_rationale="Low salary support.",
+    )
+    skills = SkillMetrics(
+        total_relevant_postings=63,
+        eligible_descriptions=63,
+        successfully_analysed_postings=0,
+        analysis_coverage=0.0,
+        failed_or_unanalysed_posting_count=63,
+        extraction_method="unavailable",
+    )
+    conf, rationale = score_outlook_confidence(demand, comp, skills, settings=cfg)
+    assert conf == "Low"
+    assert "unavailable" in rationale.lower()

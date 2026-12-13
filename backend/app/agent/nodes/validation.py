@@ -17,6 +17,7 @@ from app.schemas.report import (
     ReportNarrativeLLMOutput,
     SalaryBandRecommendation,
 )
+from app.services.confidence import score_outlook_confidence
 from app.services.llm_manager import GeminiClientManager, get_llm_manager, sanitize_secret_text
 
 
@@ -36,9 +37,19 @@ def _validate_brief_evidence(
     if brief.hiring_outlook.classification not in ("Favourable", "Competitive", "Hard to fill"):
         issues.append(f"Invalid hiring outlook classification: {brief.hiring_outlook.classification}")
 
-    # Conservative outlook confidence check: never 'High' because candidate supply is unavailable.
+    # Conservative outlook confidence check: never 'High' and capped at 'Low' when major components are unavailable.
+    expected_outlook_conf, _ = score_outlook_confidence(
+        brief.hiring_demand,
+        brief.compensation,
+        brief.in_demand_skills,
+        settings=settings,
+    )
     if brief.hiring_outlook.confidence == "High":
         issues.append("Hiring outlook confidence cannot be 'High' without candidate supply data.")
+    elif expected_outlook_conf == "Low" and brief.hiring_outlook.confidence != "Low":
+        issues.append(
+            "Hiring outlook confidence must be 'Low' when sample size or major analytical components are unavailable."
+        )
 
     valid_ids = {
         str(p.get("posting_id")).strip()
@@ -152,8 +163,16 @@ def _repair_brief(brief: MarketBrief, state: ScoutState, settings: Settings) -> 
             evidence_references=["compensation.usable_disclosed_salary_count"],
         )
 
+    expected_outlook_conf, _ = score_outlook_confidence(
+        brief.hiring_demand,
+        brief.compensation,
+        brief.in_demand_skills,
+        settings=settings,
+    )
     outlook = brief.hiring_outlook
-    if outlook.confidence == "High":
+    if expected_outlook_conf == "Low" and outlook.confidence != "Low":
+        outlook = outlook.model_copy(update={"confidence": "Low"})
+    elif outlook.confidence == "High":
         outlook = outlook.model_copy(update={"confidence": "Medium"})
     if outlook.supporting_posting_count > relevant_total:
         outlook = outlook.model_copy(update={"supporting_posting_count": relevant_total})

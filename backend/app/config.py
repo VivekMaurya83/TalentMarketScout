@@ -60,6 +60,15 @@ class Settings(BaseSettings):
     confidence_high_min_coverage: float = Field(default=0.70, gt=0.0, le=1.0)
     confidence_medium_min_coverage: float = Field(default=0.30, gt=0.0, le=1.0)
 
+    # Phase 5 FastAPI & in-memory RunManager settings
+    app_env: str = "development"
+    app_version: str = "0.5.0"
+    frontend_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    max_concurrent_runs: int = Field(default=1, ge=1, le=8)
+    max_retained_runs: int = Field(default=20, ge=1, le=200)
+    max_request_chars: int = Field(default=2000, ge=20, le=10000)
+    max_clarification_chars: int = Field(default=2000, ge=1, le=10000)
+
     model_config = SettingsConfigDict(
         env_file=str(ENV_FILE_PATH),
         env_file_encoding="utf-8",
@@ -134,6 +143,17 @@ class Settings(BaseSettings):
                 f"CONFIDENCE_HIGH_MIN_COVERAGE ({self.confidence_high_min_coverage})."
             )
         return self
+
+    def get_frontend_origins(self) -> list[str]:
+        """Return explicit, trimmed CORS origins (never wildcard '*')."""
+        origins: list[str] = []
+        seen: set[str] = set()
+        for raw in self.frontend_origins.split(","):
+            cleaned = raw.strip().rstrip("/")
+            if cleaned and cleaned != "*" and cleaned not in seen:
+                seen.add(cleaned)
+                origins.append(cleaned)
+        return origins
 
     def get_google_api_keys(self) -> list[SecretStr]:
         """Return ordered, deduplicated individual Gemini SecretStr credentials.
