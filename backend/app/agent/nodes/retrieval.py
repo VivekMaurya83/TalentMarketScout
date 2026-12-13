@@ -11,7 +11,11 @@ from app.agent.state import ScoutState, merge_unique_items
 from app.config import Settings, get_settings
 from app.schemas.search import SearchPlan
 from app.services.adzuna import AdzunaPaginatedResponse, search_jobs_paginated
-from app.services.llm_manager import GeminiClientManager, get_llm_manager
+from app.services.llm_manager import (
+    GeminiClientManager,
+    accumulate_llm_usage,
+    get_llm_manager,
+)
 from app.tools.job_search import JobSearchToolArgs, build_search_job_postings_tool
 
 RETRIEVAL_SYSTEM_PROMPT = """You are orchestrating real job-posting retrieval using the `search_job_postings` tool.
@@ -166,7 +170,11 @@ def fetch_postings(
         )
     )
 
-    if not manager.is_quota_exhausted():
+    llm_usage = dict(state.get("llm_usage") or {})
+    run_attempts = int(llm_usage.get("provider_attempts", 0))
+    avail_status = manager.get_availability_status(run_attempts_used=run_attempts)
+
+    if avail_status == "eligible":
         conversation: list[BaseMessage] = _build_retrieval_messages(
             plan=plan,
             stage_variants=stage_variants,
@@ -181,7 +189,20 @@ def fetch_postings(
                 new_warnings.append("HTTP attempt budget exhausted during tool loop.")
                 break
 
-            outcome = manager.invoke_with_tools(conversation, [search_tool])
+            avail_now = manager.get_availability_status(run_attempts_used=run_attempts)
+            if avail_now != "eligible":
+                new_warnings.append(
+                    f"LLM unavailable during tool round {round_idx} ({avail_now}); falling back if needed."
+                )
+                break
+
+            outcome = manager.invoke_with_tools(
+                conversation,
+                [search_tool],
+                prior_run_attempts=run_attempts,
+            )
+            llm_usage = accumulate_llm_usage(llm_usage, outcome)
+            run_attempts = int(llm_usage.get("provider_attempts", run_attempts))
             new_warnings.extend(outcome.warnings)
 
             if not outcome.ok or outcome.value is None:
@@ -355,8 +376,13 @@ def fetch_postings(
             ):
                 break
     else:
+        reason_label = (
+            "LLM run request budget exhausted"
+            if avail_status == "budget_exhausted"
+            else f"Gemini unavailable before retrieval tool-calling ({avail_status})"
+        )
         new_warnings.append(
-            "Gemini quota exhausted before retrieval tool-calling; using deterministic query execution."
+            f"{reason_label}; using deterministic query execution."
         )
 
     # Bounded deterministic fallback ONLY if no new search ran via model tool calls.
@@ -401,5 +427,6 @@ def fetch_postings(
         "tool_call_history": [*prior_tool_calls, *new_tool_history],
         "http_attempt_count": prior_http_attempts + int(runtime["http_attempts_used"]),
         "warnings": merge_unique_items(existing_warnings, new_warnings),
+        "llm_usage": llm_usage,
         "status": "retrieving_postings",
     }

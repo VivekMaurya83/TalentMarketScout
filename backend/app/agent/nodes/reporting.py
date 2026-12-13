@@ -20,7 +20,11 @@ from app.schemas.report import (
     SalaryBandRecommendation,
 )
 from app.services.confidence import score_outlook_confidence
-from app.services.llm_manager import GeminiClientManager, get_llm_manager
+from app.services.llm_manager import (
+    GeminiClientManager,
+    accumulate_llm_usage,
+    get_llm_manager,
+)
 
 
 def _build_representative_evidence(
@@ -415,12 +419,20 @@ def generate_market_brief(
     narrative: Optional[ReportNarrativeLLMOutput] = None
     new_warnings: list[str] = []
     used_fallback = False
+    llm_usage = dict(state.get("llm_usage") or {})
+    run_attempts = int(llm_usage.get("provider_attempts", 0))
+    avail_status = manager.get_availability_status(run_attempts_used=run_attempts)
 
-    if metrics.demand.relevant_posting_count == 0 or manager.is_quota_exhausted():
+    if metrics.demand.relevant_posting_count == 0 or avail_status != "eligible":
         used_fallback = True
-        if manager.is_quota_exhausted() and metrics.demand.relevant_posting_count > 0:
+        if metrics.demand.relevant_posting_count > 0 and avail_status != "eligible":
+            msg = (
+                f"LLM run request budget ({cfg.llm_run_max_calls}) exhausted"
+                if avail_status == "budget_exhausted"
+                else f"Gemini unavailable ({avail_status})"
+            )
             new_warnings.append(
-                "Gemini quota exhausted; assembled deterministic fallback MarketBrief from validated metrics."
+                f"{msg}; assembled deterministic fallback MarketBrief from validated metrics."
             )
         narrative = build_deterministic_fallback_narrative(state, metrics, settings=cfg)
     else:
@@ -436,7 +448,9 @@ def generate_market_brief(
             messages,
             ReportNarrativeLLMOutput,
             max_schema_retries=1,
+            prior_run_attempts=run_attempts,
         )
+        llm_usage = accumulate_llm_usage(llm_usage, outcome)
         new_warnings.extend(outcome.warnings)
         if outcome.ok and isinstance(outcome.value, ReportNarrativeLLMOutput):
             narrative = outcome.value
@@ -472,5 +486,6 @@ def generate_market_brief(
         "report_status": preliminary_status,
         "report_validation": {"narrative_fallback_used": used_fallback},
         "warnings": merge_unique_items(existing_warnings, new_warnings),
+        "llm_usage": llm_usage,
         "status": "generating_report",
     }

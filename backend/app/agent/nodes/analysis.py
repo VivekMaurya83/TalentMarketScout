@@ -11,7 +11,11 @@ from app.schemas.analysis import (
     BatchAnalysisResult,
     PostingAnalysis,
 )
-from app.services.llm_manager import GeminiClientManager, get_llm_manager
+from app.services.llm_manager import (
+    GeminiClientManager,
+    accumulate_llm_usage,
+    get_llm_manager,
+)
 
 MIN_USABLE_DESCRIPTION_CHARS = 20
 
@@ -180,6 +184,8 @@ def analyse_postings(
 
     max_calls = cfg.analysis_max_llm_calls
     calls_used = 0
+    llm_usage = dict(state.get("llm_usage") or {})
+    run_attempts = int(llm_usage.get("provider_attempts", 0))
     batch_results: list[dict[str, Any]] = []
     analysed_ids: list[str] = []
     seen_analysed: set[str] = set()
@@ -193,13 +199,19 @@ def analyse_postings(
         submitted_ids = [str(pid) for pid in batch.get("submitted_posting_ids", [])]
         submitted_set = set(submitted_ids)
 
-        remaining_budget = max(0, max_calls - calls_used)
-        if remaining_budget <= 0 or manager.is_quota_exhausted():
-            reason = (
-                "Gemini quota exhausted"
-                if manager.is_quota_exhausted()
-                else f"Analysis LLM call budget ({max_calls}) exhausted"
-            )
+        remaining_analysis_budget = max(0, max_calls - calls_used)
+        remaining_run_budget = max(0, cfg.llm_run_max_calls - run_attempts)
+        effective_budget = min(remaining_analysis_budget, remaining_run_budget)
+        avail_status = manager.get_availability_status(run_attempts_used=run_attempts)
+        if effective_budget <= 0 or avail_status != "eligible":
+            if remaining_run_budget <= 0 or avail_status == "budget_exhausted":
+                reason = f"LLM run request budget ({cfg.llm_run_max_calls}) exhausted"
+            elif remaining_analysis_budget <= 0:
+                reason = f"Analysis LLM call budget ({max_calls}) exhausted"
+            elif avail_status == "quota_exhausted":
+                reason = "Gemini quota exhausted across all eligible credentials/models"
+            else:
+                reason = f"Gemini execution unavailable ({avail_status})"
             new_warnings.append(
                 f"{reason}; skipped remaining {len(batches) - idx} analysis batch(es)."
             )
@@ -222,9 +234,12 @@ def analyse_postings(
             messages,
             BatchAnalysisLLMOutput,
             max_schema_retries=1,
-            max_attempts_budget=remaining_budget,
+            max_attempts_budget=effective_budget,
+            prior_run_attempts=run_attempts,
         )
         calls_used += outcome.attempts
+        llm_usage = accumulate_llm_usage(llm_usage, outcome)
+        run_attempts = int(llm_usage.get("provider_attempts", run_attempts))
         new_warnings.extend(outcome.warnings)
 
         if not outcome.ok or not isinstance(outcome.value, BatchAnalysisLLMOutput):
@@ -296,6 +311,7 @@ def analyse_postings(
             "analysis_call_count": calls_used,
             "analysed_posting_count": len(analysed_ids),
             "failed_or_unanalysed_count": len(set(failed_ids)),
+            "llm_usage": llm_usage,
         }
     )
 
@@ -306,5 +322,6 @@ def analyse_postings(
         "failed_analysis_posting_ids": list(dict.fromkeys(failed_ids)),
         "analysis_summary": summary,
         "warnings": merge_unique_items(existing_warnings, new_warnings),
+        "llm_usage": llm_usage,
         "status": "analysing_postings",
     }

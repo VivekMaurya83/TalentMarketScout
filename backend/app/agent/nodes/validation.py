@@ -18,7 +18,12 @@ from app.schemas.report import (
     SalaryBandRecommendation,
 )
 from app.services.confidence import score_outlook_confidence
-from app.services.llm_manager import GeminiClientManager, get_llm_manager, sanitize_secret_text
+from app.services.llm_manager import (
+    GeminiClientManager,
+    accumulate_llm_usage,
+    get_llm_manager,
+    sanitize_secret_text,
+)
 
 
 def _validate_brief_evidence(
@@ -231,6 +236,9 @@ def validate_report(
     used_fallback = bool(prior_validation.get("narrative_fallback_used", False))
     corrective_attempted = False
 
+    llm_usage = dict(state.get("llm_usage") or {})
+    run_attempts = int(llm_usage.get("provider_attempts", 0))
+
     if issues and not used_fallback:
         manager = (
             llm_manager
@@ -241,7 +249,7 @@ def validate_report(
                 else get_llm_manager(cfg)
             )
         )
-        if not manager.is_quota_exhausted():
+        if manager.get_availability_status(run_attempts_used=run_attempts) == "eligible":
             corrective_attempted = True
             messages = build_reporting_messages(
                 original_request=state.get("original_request", ""),
@@ -255,7 +263,9 @@ def validate_report(
                 messages,
                 ReportNarrativeLLMOutput,
                 max_schema_retries=0,
+                prior_run_attempts=run_attempts,
             )
+            llm_usage = accumulate_llm_usage(llm_usage, outcome)
             if outcome.ok and isinstance(outcome.value, ReportNarrativeLLMOutput):
                 brief = assemble_market_brief(
                     state=state,
@@ -319,5 +329,6 @@ def validate_report(
         },
         "report_status": final_report_status,
         "warnings": existing_warnings,
+        "llm_usage": llm_usage,
         "status": "validating_report",
     }

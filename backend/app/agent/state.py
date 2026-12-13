@@ -81,6 +81,7 @@ class ScoutState(TypedDict):
     markdown_report: Optional[str]
     report_validation: Optional[dict[str, Any]]
     report_status: Optional[str]
+    llm_usage: dict[str, int]
 
 
 def create_initial_state(original_request: str) -> ScoutState:
@@ -126,6 +127,17 @@ def create_initial_state(original_request: str) -> ScoutState:
         "markdown_report": None,
         "report_validation": None,
         "report_status": None,
+        "llm_usage": {
+            "logical_operations": 0,
+            "provider_attempts": 0,
+            "successful_attempts": 0,
+            "failed_attempts": 0,
+            "retry_attempts": 0,
+            "credential_failovers": 0,
+            "model_fallbacks": 0,
+            "skipped_budget_exhausted": 0,
+            "model_discovery_requests": 0,
+        },
     }
 
 

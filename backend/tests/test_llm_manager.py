@@ -153,12 +153,13 @@ def test_transient_retry_with_provider_delay_and_tool_calling():
     assert out.value.tool_calls[0]["id"] == "c1"
 
 
-def test_quota_exhaustion_does_not_blindly_rotate_keys_and_uses_fallback_model_only():
+def test_quota_exhaustion_respects_shared_project_scope_and_uses_fallback_model():
     cfg = Settings(
         _env_file=None,
         google_api_keys="key1,key2,key3",
+        google_key_project_groups="primary:shared_proj,backup_1:shared_proj,backup_2:shared_proj",
         gemini_model="gemini-3.8-flash",
-        gemini_fallback_model="gemini-2.5-flash",
+        gemini_fallback_model="gemini-4-hydrogen",
         llm_enable_failover=True,
         llm_max_retries=2,
     )
@@ -181,13 +182,15 @@ def test_quota_exhaustion_does_not_blindly_rotate_keys_and_uses_fallback_model_o
         client_factory=factory,
         model_resolver=lambda **kw: kw.get("requested_model") or "gemini-3.8-flash",
         sleep_fn=lambda _d: None,
+        jitter_fn=lambda _b: 0.0,
     )
 
     out = mgr.invoke_structured(["hi"], DummyOutput)
     assert out.ok is True
-    assert out.model_used == "gemini-2.5-flash"
-    # key2 and key3 were NOT blindly called for gemini-3.8-flash after quota exhaustion!
-    assert invoked_targets == [("key1", "gemini-3.8-flash"), ("key1", "gemini-2.5-flash")]
+    assert out.model_used == "gemini-4-hydrogen"
+    # Shared project keys (key2, key3) were skipped cleanly for gemini-3.8-flash
+    # and execution moved to gemini-4-hydrogen!
+    assert invoked_targets == [("key1", "gemini-3.8-flash"), ("key1", "gemini-4-hydrogen")]
 
 
 def test_all_clients_unavailable_reports_sanitized_error():

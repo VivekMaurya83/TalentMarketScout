@@ -1,6 +1,7 @@
 """Reusable Gemini LLM client factory using LangChain and Google Gemini."""
 
 import hashlib
+import threading
 from functools import lru_cache
 from typing import Any, Optional
 
@@ -11,19 +12,56 @@ from app.config import Settings, get_settings
 
 GEMINI_MODELS_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models"
 
-# Ordered preference for stable, low-cost Flash-family models.
-# Selection always verifies against the account's live Gemini API model list.
-PREFERRED_FLASH_MODELS = (
-    "gemini-3.8-flash",
-    "gemini-2.5-flash",
-    "gemini-2.0-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-2.0-flash-lite",
-    "gemini-1.5-flash",
+# Deprecated / unavailable models excluded from discovery and selection.
+DEPRECATED_GEMINI_MODELS = frozenset(
+    {
+        "gemini-4-argon",
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-2.0-flash",
+        "gemini-2.0-flash-lite",
+        "gemini-1.5-flash",
+    }
 )
 
-# Process-local cache of discovered models keyed by non-reversible SHA-256 prefix of the API key.
+# Ordered preference for active, non-preview Flash/efficient models.
+# Selection always verifies against the account's live Gemini API model list.
+PREFERRED_FLASH_MODELS = (
+    "gemini-3.5-flash-lite",
+    "gemini-3.6-flash",
+    "gemini-4-hydrogen",
+    "gemini-3.1-flash-lite",
+    "gemini-3.8-flash",
+    "gemini-4-neon",
+    "gemini-4-carbon",
+    "gemini-decision-1",
+)
+
+
+class GeminiAuthenticationError(RuntimeError):
+    """Raised when Gemini rejects an API key or authentication credentials."""
+
+
+class GeminiPermissionDeniedError(RuntimeError):
+    """Raised when Gemini returns HTTP 403 permission denied."""
+
+
+class GeminiRateLimitError(RuntimeError):
+    """Raised when Gemini returns HTTP 429 during model discovery."""
+
+
+class GeminiModelUnavailableError(ValueError):
+    """Raised when a configured Gemini model is unavailable for this credential."""
+
+
+class GeminiDeprecatedModelError(GeminiModelUnavailableError):
+    """Raised when a configured Gemini model is deprecated or retired."""
+
+
+# Thread-safe process-local cache keyed by non-reversible SHA-256 prefix of the API key.
+_DISCOVERY_LOCK = threading.Lock()
 _MODEL_LIST_CACHE: dict[str, list[str]] = {}
+_MODEL_DISCOVERY_COUNT = 0
 
 
 def _normalize_model_name(model_name: str) -> str:
@@ -35,9 +73,30 @@ def _key_fingerprint(api_key: str) -> str:
     return hashlib.sha256(api_key.encode("utf-8")).hexdigest()[:16]
 
 
+def is_deprecated_gemini_model(model_name: Optional[str]) -> bool:
+    """Return True if the model name is explicitly marked deprecated/unavailable."""
+    if not model_name:
+        return False
+    return _normalize_model_name(model_name).lower() in DEPRECATED_GEMINI_MODELS
+
+
 def clear_model_discovery_cache() -> None:
     """Clear cached Gemini model discovery responses (useful in unit tests)."""
-    _MODEL_LIST_CACHE.clear()
+    with _DISCOVERY_LOCK:
+        _MODEL_LIST_CACHE.clear()
+
+
+def get_model_discovery_count() -> int:
+    """Return the count of non-cached HTTP model discovery requests in this process."""
+    with _DISCOVERY_LOCK:
+        return _MODEL_DISCOVERY_COUNT
+
+
+def reset_model_discovery_count() -> None:
+    """Reset the HTTP model discovery counter (useful in unit tests)."""
+    global _MODEL_DISCOVERY_COUNT
+    with _DISCOVERY_LOCK:
+        _MODEL_DISCOVERY_COUNT = 0
 
 
 def extract_text_content(content: Any) -> str:
@@ -69,13 +128,20 @@ def list_available_gemini_models(
     timeout: float = 15.0,
     use_cache: bool = True,
 ) -> list[str]:
-    """Fetch available Gemini model IDs that support generateContent.
+    """Fetch active Gemini model IDs that support generateContent.
 
     Uses the x-goog-api-key header so the secret is never placed in a URL.
+    Deprecated models are filtered out automatically.
     """
+    global _MODEL_DISCOVERY_COUNT
     fp = _key_fingerprint(api_key)
-    if use_cache and fp in _MODEL_LIST_CACHE:
-        return list(_MODEL_LIST_CACHE[fp])
+    if use_cache:
+        with _DISCOVERY_LOCK:
+            if fp in _MODEL_LIST_CACHE:
+                return list(_MODEL_LIST_CACHE[fp])
+
+    with _DISCOVERY_LOCK:
+        _MODEL_DISCOVERY_COUNT += 1
 
     try:
         with httpx.Client(timeout=timeout) as client:
@@ -88,23 +154,28 @@ def list_available_gemini_models(
             payload = response.json()
     except httpx.HTTPStatusError as exc:
         status = exc.response.status_code
-        if status in (401, 403):
-            raise RuntimeError(
-                f"Gemini authentication failed (HTTP {status}). Check GOOGLE_API_KEY."
+        body_lower = exc.response.text.lower() if exc.response is not None else ""
+        if status == 401 or "api_key_invalid" in body_lower or "api key not valid" in body_lower:
+            raise GeminiAuthenticationError(
+                f"Gemini authentication failed (HTTP {status}). Invalid or unauthorized API key."
+            ) from None
+        if status == 403 or "permission_denied" in body_lower:
+            raise GeminiPermissionDeniedError(
+                f"Gemini permission denied (HTTP {status}). Check API permissions for this key."
             ) from None
         if status == 429:
-            raise RuntimeError(
+            raise GeminiRateLimitError(
                 "Gemini API rate limit exceeded (HTTP 429) while listing models."
             ) from None
         raise RuntimeError(
             f"Gemini model discovery failed with HTTP {status}."
         ) from None
     except httpx.TimeoutException:
-        raise RuntimeError(
+        raise TimeoutError(
             f"Gemini model discovery timed out after {timeout:.1f}s."
         ) from None
     except httpx.RequestError:
-        raise RuntimeError(
+        raise ConnectionError(
             "Network error while contacting the Gemini models endpoint."
         ) from None
 
@@ -113,35 +184,42 @@ def list_available_gemini_models(
         methods = model_info.get("supportedGenerationMethods", [])
         name = model_info.get("name", "")
         if "generateContent" in methods and name:
-            available.append(_normalize_model_name(name))
+            normalized = _normalize_model_name(name)
+            if not is_deprecated_gemini_model(normalized):
+                available.append(normalized)
 
     if use_cache and available:
-        _MODEL_LIST_CACHE[fp] = list(available)
+        with _DISCOVERY_LOCK:
+            _MODEL_LIST_CACHE[fp] = list(available)
     return available
 
 
 def _select_flash_model(available_models: list[str]) -> str:
-    """Pick the best available stable, low-cost Flash-family model."""
+    """Pick the best available stable, low-cost model excluding deprecated ones."""
+    active_models = [m for m in available_models if not is_deprecated_gemini_model(m)]
     for preferred in PREFERRED_FLASH_MODELS:
-        if preferred in available_models:
+        if preferred in active_models:
             return preferred
 
-    # Fallback: pick any stable text Flash model (excluding preview/exp/media variants).
+    # Fallback: pick any stable text model (excluding preview/exp/media variants).
     excluded_tokens = ("preview", "exp", "thinking", "image", "audio", "tts", "live")
     stable_flash = [
         m
-        for m in available_models
+        for m in active_models
         if "flash" in m.lower() and not any(tok in m.lower() for tok in excluded_tokens)
     ]
     if stable_flash:
         return stable_flash[0]
 
-    any_flash = [m for m in available_models if "flash" in m.lower()]
+    any_flash = [m for m in active_models if "flash" in m.lower()]
     if any_flash:
         return any_flash[0]
 
-    raise ValueError(
-        "No Gemini Flash-family models supporting generateContent were found for this account."
+    if active_models:
+        return active_models[0]
+
+    raise GeminiModelUnavailableError(
+        "No active Gemini models supporting generateContent were found for this credential."
     )
 
 
@@ -156,26 +234,34 @@ def resolve_gemini_model(
     resolved_key = api_key or cfg.require_gemini_api_key()
     target_model = _normalize_model_name(requested_model or cfg.gemini_model or "")
 
+    if target_model and is_deprecated_gemini_model(target_model):
+        raise GeminiDeprecatedModelError(
+            f"Configured Gemini model '{target_model}' is deprecated and excluded from selection."
+        )
+
     if not verify_availability:
         if not target_model:
-            raise ValueError(
+            raise GeminiModelUnavailableError(
                 "GEMINI_MODEL is not set and verify_availability=False prevents auto-discovery."
             )
         return target_model
 
-    available = list_available_gemini_models(api_key=resolved_key)
+    available = list_available_gemini_models(
+        api_key=resolved_key,
+        timeout=min(15.0, float(cfg.llm_request_timeout_seconds)),
+    )
     if not available:
-        raise RuntimeError(
-            "Gemini API returned zero models supporting generateContent."
+        raise GeminiModelUnavailableError(
+            "Gemini API returned zero active models supporting generateContent."
         )
 
     if target_model:
         if target_model in available:
             return target_model
-        flash_suggestions = [m for m in available if "flash" in m.lower()][:5]
-        raise ValueError(
-            f"Configured Gemini model '{target_model}' is not available for this account. "
-            f"Available Flash models: {flash_suggestions}"
+        suggestions = [m for m in available if "flash" in m.lower() or "hydrogen" in m.lower()][:6]
+        raise GeminiModelUnavailableError(
+            f"Configured Gemini model '{target_model}' is not available for this credential. "
+            f"Available active models: {suggestions}"
         )
 
     return _select_flash_model(available)
@@ -188,7 +274,7 @@ def create_gemini_llm(
     verify_model: bool = True,
     api_key: Optional[str] = None,
 ) -> ChatGoogleGenerativeAI:
-    """Create a configured ChatGoogleGenerativeAI instance for LangChain/LangGraph."""
+    """Create a configured ChatGoogleGenerativeAI instance with single-attempt SDK bounds."""
     cfg = settings or get_settings()
     resolved_key = api_key or cfg.require_gemini_api_key()
     resolved_model = resolve_gemini_model(
@@ -198,9 +284,13 @@ def create_gemini_llm(
         api_key=resolved_key,
     )
 
+    # Set max_retries=1 so SDK performs exactly 1 attempt per GeminiClientManager invocation,
+    # avoiding compounded SDK + application retries on 429/5xx.
     kwargs: dict[str, Any] = {
         "model": resolved_model,
         "google_api_key": resolved_key,
+        "timeout": float(cfg.llm_request_timeout_seconds),
+        "max_retries": 1,
     }
     if temperature is not None:
         kwargs["temperature"] = temperature

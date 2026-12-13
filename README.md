@@ -11,7 +11,7 @@ An evidence-backed talent market intelligence agent built with **LangGraph**, **
 
 - **Backend**: Python 3.11 (`backend/venv`), FastAPI, Uvicorn (single worker), Pydantic v2 + Pydantic Settings
 - **Agent Orchestration**: LangGraph (`langgraph==1.3.3` with `StateGraph`, `interrupt()`, `Command(resume=...)`, `InMemorySaver`, `stream_mode="updates"`)
-- **LLM Integration**: LangChain (`langchain==1.6.0`, `langchain-google-genai==4.6.0`) + Google Gemini (`gemini-3.8-flash` primary, optional verified `GEMINI_FALLBACK_MODEL`)
+- **LLM Integration**: LangChain (`langchain==1.6.0`, `langchain-google-genai==4.6.0`) + Google Gemini (active non-deprecated Flash/efficient models such as `gemini-3.5-flash-lite`, `gemini-3.6-flash`, `gemini-4-hydrogen`, `gemini-3.8-flash` with verified fallback)
 - **Jobs Data Provider**: Adzuna REST API via `httpx`
 - **Frontend**: React 18 (JavaScript + JSX), Vite, Tailwind CSS v3, Recharts, Lucide React
 - **Testing**: `pytest` (mocked backend unit, LangGraph HITL, & FastAPI `TestClient` suites)
@@ -170,6 +170,23 @@ Open the Vite development server URL (`http://localhost:5173`). To build product
 - **Observed Sample vs Labour Market**: Confidence tags (`High`, `Medium`, `Low`) reflect evidence coverage inside the *observed Adzuna sample* (using `CONFIDENCE_HIGH_MIN_SUPPORT=50`, `CONFIDENCE_MEDIUM_MIN_SUPPORT=20`, `CONFIDENCE_HIGH_MIN_COVERAGE=0.70`, `CONFIDENCE_MEDIUM_MIN_COVERAGE=0.30`), not total offline hiring volume.
 - **Hiring Outlook Cap**: Always directional (`Favourable`, `Competitive`, `Hard to fill`) and provisional because candidate supply and time-to-fill are absent. Whenever major analytical components are unavailable (e.g., skill extraction unavailable due to quota exhaustion), outlook confidence is capped at `Low`.
 - **Compensation Integrity**: Percentiles (`min`, `P25`, `median`, `P75`, `max`) exclude predicted salaries (`salary_is_predicted=True`), unknown flags, missing bounds, and incompatible currencies. Unavailable metrics render explicitly as unavailable rather than `0`.
+
+---
+
+## Gemini Reliability, Quota Scoping & Diagnostics
+
+- **Comma-Separated & Legacy Keys**: Configure multiple credentials via `GOOGLE_API_KEYS=key1,key2,key3` (automatically trimmed, deduplicated, empty entries ignored). If `GOOGLE_API_KEYS` contains no usable values (including empty, whitespace-only, or comma-only strings), the loader falls back to `GOOGLE_API_KEY`. Note that **multiple API keys belonging to the same Google Cloud project share project quotas** and do not guarantee additional quota; use optional `GOOGLE_KEY_PROJECT_GROUPS` (`primary:proj_a,backup_1:proj_a`) when keys share a project.
+- **Scoped Availability & Cooldowns**: `GeminiClientManager` tracks availability per `(credential_label, model)` and propagates daily quota exhaustion only within the same `quota_scope`, with thread-safe locking (`RLock`), bounded transient retries (`LLM_MAX_RETRIES`, exponential backoff with jitter capped at `LLM_RETRY_MAX_DELAY`), SDK single-attempt enforcement (`max_retries=1`), and cooldown expiry (`LLM_TRANSIENT_COOLDOWN_SECONDS`, `LLM_DAILY_QUOTA_COOLDOWN_SECONDS`).
+- **Complete Candidate Generation & `is_quota_exhausted()`**: Failover candidates span all valid credentials across `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL`, preferring recently succeeded pairs while excluding invalid credentials and deprecated models (`gemini-4-argon`, `gemini-2.5-flash`, etc.). `is_quota_exhausted()` returns `True` only when **all** eligible credential-model combinations are unavailable/exhausted.
+- **Run-Level Budget Accounting**: `LLM_RUN_MAX_CALLS` caps total provider inference attempts across the entire LangGraph run (`ScoutState["llm_usage"]`), preserving retrieved Adzuna postings and deterministic market statistics cleanly during graceful degradation.
+- **Diagnostic Script**:
+  ```powershell
+  # Test each configured key independently (no failover, zero keys printed)
+  .\backend\venv\Scripts\python.exe .\backend\scripts\verify_gemini_keys.py --mode keys
+
+  # Staged model capability check (Availability, Inference, Extraction, Tool Calling)
+  .\backend\venv\Scripts\python.exe .\backend\scripts\verify_gemini_keys.py --mode models --key-index 2
+  ```
 
 ---
 

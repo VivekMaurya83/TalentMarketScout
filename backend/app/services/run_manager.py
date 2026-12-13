@@ -91,9 +91,15 @@ class RunRecord:
 class RunManager:
     """Manages bounded background execution of a single compiled LangGraph instance."""
 
-    def __init__(self, graph: Any, settings: Optional[Settings] = None):
+    def __init__(
+        self,
+        graph: Any,
+        settings: Optional[Settings] = None,
+        llm_manager: Optional[Any] = None,
+    ):
         self.graph = graph
         self.settings = settings or get_settings()
+        self.llm_manager = llm_manager
         self._lock = threading.RLock()
         self._runs: dict[str, RunRecord] = {}
         self._executor = ThreadPoolExecutor(
@@ -152,6 +158,9 @@ class RunManager:
                 )
 
             self._evict_oldest_terminal_if_needed()
+
+            if self.llm_manager is not None and hasattr(self.llm_manager, "reset_run_counters"):
+                self.llm_manager.reset_run_counters()
 
             now = _utc_now()
             tid = new_thread_id()

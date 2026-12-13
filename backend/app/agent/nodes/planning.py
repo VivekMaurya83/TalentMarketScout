@@ -7,7 +7,12 @@ from app.agent.state import ScoutState, consolidate_assumptions, merge_unique_it
 from app.config import Settings, get_settings
 from app.prompts.search import build_search_planning_messages
 from app.schemas.search import SearchPlan, SearchPlanLLMOutput
-from app.services.llm_manager import GeminiClientManager, get_llm_manager
+from app.services.llm_manager import (
+    GeminiClientManager,
+    LLMCallOutcome,
+    accumulate_llm_usage,
+    get_llm_manager,
+)
 
 MAX_PLANNING_ATTEMPTS = 2  # Initial attempt + at most 1 bounded schema retry
 
@@ -81,11 +86,26 @@ def plan_search(
         )
     )
 
-    outcome = manager.invoke_structured(
-        messages,
-        SearchPlanLLMOutput,
-        max_schema_retries=MAX_PLANNING_ATTEMPTS - 1,
-    )
+    llm_usage = dict(state.get("llm_usage") or {})
+    prior_attempts = int(llm_usage.get("provider_attempts", 0))
+    avail_status = manager.get_availability_status(run_attempts_used=prior_attempts)
+
+    if avail_status != "eligible":
+        outcome = LLMCallOutcome(
+            ok=False,
+            attempts=0,
+            error_category=avail_status,
+            quota_exhausted=(avail_status == "quota_exhausted"),
+            error=f"LLM unavailable before search planning ({avail_status}).",
+        )
+    else:
+        outcome = manager.invoke_structured(
+            messages,
+            SearchPlanLLMOutput,
+            max_schema_retries=MAX_PLANNING_ATTEMPTS - 1,
+            prior_run_attempts=prior_attempts,
+        )
+    llm_usage = accumulate_llm_usage(llm_usage, outcome)
 
     new_warnings: list[str] = list(outcome.warnings)
     new_assumptions: list[str] = []
@@ -138,5 +158,6 @@ def plan_search(
         "search_plan": plan.model_dump(mode="json"),
         "assumptions": consolidate_assumptions(existing_assumptions, new_assumptions),
         "warnings": merge_unique_items(existing_warnings, new_warnings),
+        "llm_usage": llm_usage,
         "status": "planning_search",
     }

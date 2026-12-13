@@ -13,7 +13,12 @@ from app.config import get_settings
 from app.prompts.intake import build_intake_messages
 from app.schemas.hiring import HiringRequirements, IntakeResult
 from app.schemas.search import is_supported_adzuna_country
-from app.services.llm_manager import GeminiClientManager, get_llm_manager, sanitize_secret_text
+from app.services.llm_manager import (
+    GeminiClientManager,
+    accumulate_llm_usage,
+    get_llm_manager,
+    sanitize_secret_text,
+)
 
 MAX_INTAKE_ATTEMPTS = 2  # Initial attempt + at most 1 bounded schema retry
 
@@ -71,11 +76,15 @@ def intake_request(
         )
     )
 
+    llm_usage = dict(state.get("llm_usage") or {})
+    prior_attempts = int(llm_usage.get("provider_attempts", 0))
     outcome = manager.invoke_structured(
         messages,
         IntakeResult,
         max_schema_retries=MAX_INTAKE_ATTEMPTS - 1,
+        prior_run_attempts=prior_attempts,
     )
+    llm_usage = accumulate_llm_usage(llm_usage, outcome)
 
     if not outcome.ok or not isinstance(outcome.value, IntakeResult):
         safe_err = f"Intake extraction failed ({outcome.error or 'unknown error'})"
@@ -84,6 +93,7 @@ def intake_request(
             "questions": [],
             "errors": merge_unique_items(state.get("errors", []), [safe_err]),
             "warnings": merge_unique_items(existing_warnings, outcome.warnings),
+            "llm_usage": llm_usage,
             "status": "failed",
         }
 
@@ -158,5 +168,6 @@ def intake_request(
         "questions": questions[:3],
         "assumptions": consolidate_assumptions(existing_assumptions, new_assumptions),
         "warnings": merge_unique_items(existing_warnings, new_warnings),
+        "llm_usage": llm_usage,
         "status": "running",
     }

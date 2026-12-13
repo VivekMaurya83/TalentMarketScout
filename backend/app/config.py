@@ -22,12 +22,17 @@ class Settings(BaseSettings):
     # Gemini credentials & reliability configuration
     google_api_key: Optional[SecretStr] = None
     google_api_keys: Optional[SecretStr] = None
+    google_key_project_groups: Optional[str] = None
     gemini_model: Optional[str] = None
     gemini_fallback_model: Optional[str] = None
     llm_enable_failover: bool = True
     llm_max_retries: int = Field(default=2, ge=0, le=5)
     llm_retry_base_delay: float = Field(default=2.0, ge=0.0, le=60.0)
     llm_retry_max_delay: float = Field(default=15.0, ge=0.0, le=120.0)
+    llm_request_timeout_seconds: float = Field(default=30.0, ge=5.0, le=120.0)
+    llm_transient_cooldown_seconds: float = Field(default=30.0, ge=0.0, le=600.0)
+    llm_daily_quota_cooldown_seconds: float = Field(default=3600.0, ge=60.0, le=86400.0)
+    llm_run_max_calls: int = Field(default=30, ge=1, le=200)
 
     # Adzuna credentials & base URL
     adzuna_app_id: Optional[SecretStr] = None
@@ -158,23 +163,58 @@ class Settings(BaseSettings):
     def get_google_api_keys(self) -> list[SecretStr]:
         """Return ordered, deduplicated individual Gemini SecretStr credentials.
 
-        Prefers GOOGLE_API_KEYS (comma-separated) when non-empty; otherwise falls
-        back to single GOOGLE_API_KEY for backward compatibility.
+        Prefers GOOGLE_API_KEYS (comma-separated) when it yields at least one
+        non-empty credential; otherwise falls back to GOOGLE_API_KEY so values
+        like ',', ' , ', or '' never mask a valid legacy GOOGLE_API_KEY.
         """
-        raw_entries: list[str] = []
-        if self.google_api_keys and self.google_api_keys.get_secret_value().strip():
-            raw_entries = self.google_api_keys.get_secret_value().split(",")
+        multi_entries: list[str] = []
+        if self.google_api_keys and self.google_api_keys.get_secret_value():
+            multi_entries = [
+                entry.strip()
+                for entry in self.google_api_keys.get_secret_value().split(",")
+                if entry.strip()
+            ]
+
+        if multi_entries:
+            raw_entries = multi_entries
         elif self.google_api_key and self.google_api_key.get_secret_value().strip():
-            raw_entries = [self.google_api_key.get_secret_value()]
+            raw_entries = [self.google_api_key.get_secret_value().strip()]
+        else:
+            raw_entries = []
 
         deduped: list[SecretStr] = []
         seen: set[str] = set()
-        for entry in raw_entries:
-            cleaned = entry.strip()
+        for cleaned in raw_entries:
             if cleaned and cleaned not in seen:
                 seen.add(cleaned)
                 deduped.append(SecretStr(cleaned))
         return deduped
+
+    def get_google_key_project_groups(self) -> dict[str, str]:
+        """Parse optional explicit project/quota scope mapping per credential label.
+
+        Example: 'primary:proj_a,backup_1:proj_a,backup_2:proj_b' or '0:proj_a,1:proj_a'.
+        Returns a mapping keyed by safe label ('primary', 'backup_1', ...).
+        """
+        if not self.google_key_project_groups:
+            return {}
+        mapping: dict[str, str] = {}
+        for chunk in self.google_key_project_groups.split(","):
+            part = chunk.strip()
+            if ":" not in part:
+                continue
+            raw_key, raw_group = part.split(":", 1)
+            key_token = raw_key.strip().lower()
+            group_token = raw_group.strip()
+            if not key_token or not group_token:
+                continue
+            if key_token.isdigit():
+                idx = int(key_token)
+                label = "primary" if idx == 0 else f"backup_{idx}"
+            else:
+                label = key_token
+            mapping[label] = group_token
+        return mapping
 
     def has_gemini_credentials(self) -> bool:
         """Return True when at least one valid Gemini API key is configured."""

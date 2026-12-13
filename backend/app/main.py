@@ -41,7 +41,11 @@ def create_app(
             adzuna_paginated_fn=adzuna_paginated_fn,
             llm_manager=manager_llm,
         )
-        run_manager = RunManager(graph=compiled_graph, settings=cfg)
+        run_manager = RunManager(
+            graph=compiled_graph,
+            settings=cfg,
+            llm_manager=manager_llm,
+        )
 
         fastapi_app.state.settings = cfg
         fastapi_app.state.compiled_graph = compiled_graph
