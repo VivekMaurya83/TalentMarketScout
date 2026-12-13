@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Resolve backend/.env reliably regardless of the caller's working directory.
@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     adzuna_app_id: Optional[SecretStr] = None
     adzuna_app_key: Optional[SecretStr] = None
     adzuna_base_url: str = "https://api.adzuna.com/v1/api/jobs"
+    max_clarification_rounds: int = Field(default=2, ge=1, le=5)
 
     model_config = SettingsConfigDict(
         env_file=str(ENV_FILE_PATH),

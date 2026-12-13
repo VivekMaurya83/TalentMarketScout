@@ -1,6 +1,7 @@
 """Reusable Gemini LLM client factory using LangChain and Google Gemini."""
 
-from typing import Optional
+from functools import lru_cache
+from typing import Any, Optional
 
 import httpx
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -10,7 +11,9 @@ from app.config import Settings, get_settings
 GEMINI_MODELS_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models"
 
 # Ordered preference for stable, low-cost Flash-family models.
+# Selection always verifies against the account's live Gemini API model list.
 PREFERRED_FLASH_MODELS = (
+    "gemini-3.8-flash",
     "gemini-2.5-flash",
     "gemini-2.0-flash",
     "gemini-2.5-flash-lite",
@@ -22,6 +25,30 @@ PREFERRED_FLASH_MODELS = (
 def _normalize_model_name(model_name: str) -> str:
     """Strip the optional 'models/' prefix returned by the Gemini API."""
     return model_name.removeprefix("models/").strip()
+
+
+def extract_text_content(content: Any) -> str:
+    """Safely extract plain text from AIMessage.content.
+
+    Newer Gemini models may return structured content blocks (list of dicts)
+    instead of a single plain string.
+    """
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        parts: list[str] = []
+        for item in content:
+            if isinstance(item, str):
+                if item.strip():
+                    parts.append(item.strip())
+            elif isinstance(item, dict) and item.get("type") == "text":
+                text = str(item.get("text", "")).strip()
+                if text:
+                    parts.append(text)
+        return "\n".join(parts).strip()
+    return str(content).strip()
 
 
 def list_available_gemini_models(
@@ -140,7 +167,7 @@ def resolve_gemini_model(
 def create_gemini_llm(
     settings: Optional[Settings] = None,
     model: Optional[str] = None,
-    temperature: float = 0.0,
+    temperature: Optional[float] = None,
     verify_model: bool = True,
 ) -> ChatGoogleGenerativeAI:
     """Create a configured ChatGoogleGenerativeAI instance for LangChain/LangGraph.
@@ -148,7 +175,8 @@ def create_gemini_llm(
     Args:
         settings: Optional Settings override (defaults to cached backend/.env settings).
         model: Optional explicit model ID override.
-        temperature: Sampling temperature (defaults to 0.0 for deterministic output).
+        temperature: Optional sampling temperature. Omitted by default so models
+            with fixed sampling defaults do not emit unsupported-parameter warnings.
         verify_model: Whether to verify model availability via Gemini API first.
     """
     cfg = settings or get_settings()
@@ -159,8 +187,25 @@ def create_gemini_llm(
         verify_availability=verify_model,
     )
 
-    return ChatGoogleGenerativeAI(
-        model=resolved_model,
-        google_api_key=api_key,
+    kwargs: dict[str, Any] = {
+        "model": resolved_model,
+        "google_api_key": api_key,
+    }
+    if temperature is not None:
+        kwargs["temperature"] = temperature
+
+    return ChatGoogleGenerativeAI(**kwargs)
+
+
+@lru_cache(maxsize=4)
+def get_gemini_llm(
+    model: Optional[str] = None,
+    temperature: Optional[float] = None,
+) -> ChatGoogleGenerativeAI:
+    """Return a process-cached Gemini client to avoid repeating model discovery."""
+    return create_gemini_llm(
+        settings=get_settings(),
+        model=model,
         temperature=temperature,
+        verify_model=True,
     )
