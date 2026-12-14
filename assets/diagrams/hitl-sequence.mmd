@@ -1,0 +1,35 @@
+sequenceDiagram
+    autonumber
+    actor User
+    participant UI as React Frontend
+    participant API as FastAPI
+    participant RM as RunManager
+    participant Graph as LangGraph StateGraph
+    participant CP as InMemorySaver
+
+    User->>UI: Submit "Engineer, Texas"
+    UI->>API: POST /api/runs
+    API->>RM: Allocate thread_id & schedule worker
+    API-->>UI: 202 Accepted (thread_id)
+    RM->>Graph: stream(initial_state, thread_id)
+    Note over Graph: intake_request detects generic role & state scope
+    Graph->>CP: interrupt() checkpoints ScoutState
+    Graph-->>RM: Stream pauses (awaiting_clarification)
+
+    UI->>API: GET /api/runs/{thread_id} (poll)
+    API-->>UI: Return clarification questions & round 1/2
+    UI-->>User: Display clarification questions
+
+    User->>UI: Submit "Software Engineer, Austin, Texas."
+    UI->>API: POST /api/runs/{thread_id}/resume
+    API->>RM: Schedule resume (duplicate-resume guard)
+    API-->>UI: 202 Accepted
+    RM->>Graph: stream(Command(resume=answers), thread_id)
+    CP-->>Graph: Restore checkpointed ScoutState on same thread_id
+    Note over Graph: Replay clarify_request -> intake_request -> finalize_intake
+    Note over Graph: Plan, Adzuna retrieval, batch skills, aggregate, validate & export
+    Graph-->>RM: MarketBrief & Markdown ready
+
+    UI->>API: GET /api/runs/{thread_id}/report
+    API-->>UI: Return validated MarketBrief JSON
+    UI-->>User: Display market intelligence dashboard

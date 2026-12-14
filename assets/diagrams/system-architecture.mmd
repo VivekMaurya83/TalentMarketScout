@@ -1,0 +1,64 @@
+flowchart TB
+    classDef client fill:#eff6ff,stroke:#2563eb,stroke-width:1.5px,color:#0f172a
+    classDef api fill:#f5f3ff,stroke:#7c3aed,stroke-width:1.5px,color:#0f172a
+    classDef orch fill:#e0f2fe,stroke:#0284c7,stroke-width:1.5px,color:#0f172a
+    classDef llm fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#0f172a
+    classDef ext fill:#f1f5f9,stroke:#475569,stroke-width:1.5px,stroke-dasharray:4 3,color:#0f172a
+    classDef det fill:#dcfce7,stroke:#16a34a,stroke-width:1.5px,color:#0f172a
+    classDef out fill:#fdf2f8,stroke:#be185d,stroke-width:1.5px,color:#0f172a
+
+    subgraph Frontend["Frontend"]
+        UI["React Dashboard\nIntake, clarification & market reports"]:::client
+    end
+
+    subgraph Backend["FastAPI Backend (Single Worker)"]
+        API["FastAPI REST API\nRuns, resume & exports"]:::api
+        RM["RunManager\nAsynchronous execution"]:::api
+
+        subgraph Orch["Agent Orchestration"]
+            STATE["Typed ScoutState\nDomain state"]:::orch
+            CP["InMemorySaver\nHITL checkpoints"]:::orch
+            GRAPH["LangGraph StateGraph\nWorkflow & HITL orchestration"]:::orch
+        end
+
+        subgraph Adapters["Integration Adapters"]
+            GM["Gemini Client Manager\nRetries, failover & budget"]:::llm
+            TOOL["LangChain Search Tool\nLocked Adzuna queries"]:::llm
+        end
+
+        subgraph Analysis["Evidence Processing & Analysis"]
+            NORM["Normalization & Deduplication\nPython"]:::det
+            REL["Relevance Filtering\n4-tier classification"]:::det
+            SKL["Skill Extraction\nBatched LLM reasoning"]:::llm
+            METRICS["Deterministic Market Metrics\nDemand, salary & skills"]:::det
+            CONF["Confidence Scoring\nSupport & coverage tags"]:::det
+        end
+
+        subgraph Report["Report Generation"]
+            NARR["Narrative Generation\nLLM synthesis + fallback"]:::llm
+            BRIEF["Pydantic MarketBrief\nStructured brief schema"]:::out
+            VAL["Report Validation\nID, count & secret checks"]:::out
+            EXP["JSON & MD Exports\nreport.json & report.md"]:::out
+        end
+    end
+
+    subgraph External["External Providers"]
+        GEM["Google Gemini API\nLLM reasoning & extraction"]:::ext
+        ADZ["Adzuna Jobs API\nReal job postings"]:::ext
+    end
+
+    UI <-->|"HTTP / JSON"| API
+    API --> RM
+    RM -->|"Stream / Resume"| GRAPH
+    GRAPH <--> STATE
+    GRAPH <--> CP
+    GRAPH -->|"LLM"| GM
+    GRAPH <-->|"Tool"| TOOL
+    GM <-->|"HTTPS"| GEM
+    TOOL <-->|"HTTPX"| ADZ
+    GRAPH -->|"Raw Postings"| NORM
+    NORM --> REL --> SKL --> METRICS
+    REL --> METRICS
+    SKL -.->|"Batched LLM"| GM
+    METRICS --> CONF -->|"Metrics"| NARR --> BRIEF --> VAL --> EXP
+    EXP -.->|"Exports"| API

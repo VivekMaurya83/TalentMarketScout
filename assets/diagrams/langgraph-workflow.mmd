@@ -1,0 +1,38 @@
+flowchart TD
+    classDef terminal fill:#0f172a,stroke:#0f172a,color:#ffffff
+    classDef llm fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#0f172a
+    classDef hitl fill:#fce7f3,stroke:#db2777,stroke-width:1.5px,color:#0f172a
+    classDef det fill:#dcfce7,stroke:#16a34a,stroke-width:1.5px,color:#0f172a
+    classDef decision fill:#dbeafe,stroke:#2563eb,stroke-width:1.5px,color:#0f172a
+
+    START(["START"]):::terminal --> intake_request["intake_request\nLLM Structured Extraction"]:::llm
+
+    intake_request -->|"route_after_intake"| dec_intake{"Material ambiguity or\nquestions (rounds under max)?"}:::decision
+    dec_intake -->|"Clarification required"| clarify_request["clarify_request\nNative interrupt() / Command(resume)"]:::hitl
+    clarify_request -->|"Same-thread resume"| intake_request
+    dec_intake -->|"Clear, failed, or limit hit"| finalize_intake["finalize_intake\nValidate Essential Scope"]:::det
+
+    finalize_intake -->|"route_after_intake_finalization"| dec_final{"Status =\nrequirements_ready?"}:::decision
+    dec_final -->|"failed or needs_input"| END_STOP(["END"]):::terminal
+    dec_final -->|"requirements_ready"| plan_search["plan_search\nLLM SearchPlan + Constraints Lock"]:::llm
+
+    plan_search -->|"route_after_planning"| dec_plan{"Valid SearchPlan?"}:::decision
+    dec_plan -->|"Failed or missing plan"| finalize_retrieval["finalize_retrieval\nReconcile Retrieval Status"]:::det
+    dec_plan -->|"Valid SearchPlan"| fetch_postings["fetch_postings\nGemini bind_tools + Adzuna + Fallback"]:::llm
+
+    fetch_postings --> process_postings["process_postings\nNormalize, Dedupe, 4-Tier Filter"]:::det
+    process_postings -->|"route_after_processing"| dec_proc{"Sufficient postings or\nmax 2 broaden / HTTP cap?"}:::decision
+    dec_proc -->|"Below min (attempt under 2)"| broaden_search["broaden_search\nStage 1: Variants / Stage 2: 60d Window"]:::det
+    broaden_search --> fetch_postings
+    dec_proc -->|"Sufficient or cap reached"| finalize_retrieval
+
+    finalize_retrieval -->|"route_after_retrieval"| dec_ret{"Confirmed postings\nfound?"}:::decision
+    dec_ret -->|"Yes (1+ confirmed)"| prepare_analysis["prepare_analysis\nChar-Bounded Sequential Batches"]:::det
+    prepare_analysis --> analyse_postings["analyse_postings\nSequential LLM Skill Batches"]:::llm
+    analyse_postings --> aggregate_market_metrics["aggregate_market_metrics\nDemand, Salary, Skills, Confidence"]:::det
+    dec_ret -->|"No (0 confirmed)"| aggregate_market_metrics
+
+    aggregate_market_metrics --> generate_market_brief["generate_market_brief\nLLM Narrative or Fallback"]:::llm
+    generate_market_brief --> validate_report["validate_report\nEvidence ID, Count & Secret Checks"]:::det
+    validate_report --> export_report["export_report\nJSON + Markdown Artifacts"]:::det
+    export_report --> END_DONE(["END"]):::terminal

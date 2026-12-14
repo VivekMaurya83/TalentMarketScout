@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="850" viewBox="0 0 1360 850" role="img" aria-label="Talent Market Scout - Compiled LangGraph StateGraph Workflow">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#334155"/>
+  </marker>
+  <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748b"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1360" height="850" fill="#ffffff"/>
+
+<text x="24" y="34" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#0f172a">Compiled LangGraph Workflow (build_scout_graph)</text>
+<text x="24" y="54" font-family="Arial, Helvetica, sans-serif" font-size="11.5" fill="#475569">Sequential TypedDict StateGraph with native HITL interruption, bounded 2-stage broadening, and deterministic routing</text>
+<rect x="700.0" y="26.0" width="12" height="12" rx="3" fill="#0f172a" stroke="#0f172a" stroke-width="1.4"/>
+<text x="717.0" y="36.0" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">START / END</text>
+<rect x="801.1" y="26.0" width="12" height="12" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="1.4"/>
+<text x="818.1" y="36.0" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">LLM Reasoning</text>
+<rect x="914.4" y="26.0" width="12" height="12" rx="3" fill="#fce7f3" stroke="#db2777" stroke-width="1.4"/>
+<text x="931.4" y="36.0" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">Native HITL</text>
+<rect x="1015.5" y="26.0" width="12" height="12" rx="3" fill="#e0e7ff" stroke="#4338ca" stroke-width="1.4"/>
+<text x="1032.5" y="36.0" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">Conditional Decision</text>
+<rect x="1171.5" y="26.0" width="12" height="12" rx="3" fill="#dcfce7" stroke="#16a34a" stroke-width="1.4"/>
+<text x="1188.5" y="36.0" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">Deterministic Python</text>
+<rect x="24.0" y="76.0" width="326.0" height="746.0" rx="10" ry="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+<text x="36.0" y="96.0" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#334155">Phase 1: Intake &amp; Native HITL</text>
+<rect x="370.0" y="76.0" width="360.0" height="746.0" rx="10" ry="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+<text x="382.0" y="96.0" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#334155">Phase 2: Planning, Retrieval &amp; Broadening</text>
+<rect x="750.0" y="76.0" width="294.0" height="746.0" rx="10" ry="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+<text x="762.0" y="96.0" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#334155">Phase 3: Analysis &amp; Metrics</text>
+<rect x="1064.0" y="76.0" width="272.0" height="746.0" rx="10" ry="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+<text x="1076.0" y="96.0" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#334155">Phase 4: Reporting &amp; Export</text>
+<rect x="79.0" y="115.0" width="86.0" height="30.0" rx="15.0" ry="15.0" fill="#0f172a"/>
+<text x="122.0" y="134.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">START</text>
+<rect x="38.0" y="178.0" width="168.0" height="62.0" rx="8" ry="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
+<text x="122.0" y="196.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">intake_request</text>
+<text x="122.0" y="213.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Structured IntakeResult</text>
+<text x="122.0" y="229.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Extracts Role &amp; Location</text>
+<polygon points="122.0,271.0 198.0,314.0 122.0,357.0 46.0,314.0" fill="#e0e7ff" stroke="#4338ca" stroke-width="1.6"/>
+<text x="122.0" y="311.2" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">Clarification needed</text>
+<text x="122.0" y="324.8" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">&amp; rounds &lt; max?</text>
+<rect x="216.0" y="278.0" width="120.0" height="72.0" rx="8" ry="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.6"/>
+<text x="276.0" y="301.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">clarify_request</text>
+<text x="276.0" y="318.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Native interrupt()</text>
+<text x="276.0" y="334.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Command(resume)</text>
+<rect x="38.0" y="420.0" width="168.0" height="62.0" rx="8" ry="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"/>
+<text x="122.0" y="438.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">finalize_intake</text>
+<text x="122.0" y="455.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Validate Essential Scope</text>
+<text x="122.0" y="471.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Enforce Round Limits</text>
+<polygon points="122.0,517.0 198.0,558.0 122.0,599.0 46.0,558.0" fill="#e0e7ff" stroke="#4338ca" stroke-width="1.6"/>
+<text x="122.0" y="555.2" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">requirements_</text>
+<text x="122.0" y="568.8" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">ready?</text>
+<rect x="79.0" y="671.0" width="86.0" height="30.0" rx="15.0" ry="15.0" fill="#0f172a"/>
+<text x="122.0" y="690.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">END</text>
+<rect x="412.0" y="124.0" width="172.0" height="62.0" rx="8" ry="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
+<text x="498.0" y="142.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">plan_search</text>
+<text x="498.0" y="159.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">LLM SearchPlan +</text>
+<text x="498.0" y="175.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Locked Scope &amp; Budgets</text>
+<polygon points="498.0,215.0 570.0,254.0 498.0,293.0 426.0,254.0" fill="#e0e7ff" stroke="#4338ca" stroke-width="1.6"/>
+<text x="498.0" y="251.2" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">Valid</text>
+<text x="498.0" y="264.8" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">SearchPlan?</text>
+<rect x="412.0" y="344.0" width="172.0" height="66.0" rx="8" ry="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
+<text x="498.0" y="364.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">fetch_postings</text>
+<text x="498.0" y="381.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Gemini bind_tools +</text>
+<text x="498.0" y="397.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Adzuna + Fallback</text>
+<rect x="412.0" y="450.0" width="172.0" height="66.0" rx="8" ry="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"/>
+<text x="498.0" y="470.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">process_postings</text>
+<text x="498.0" y="487.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Normalize, Dedupe &amp;</text>
+<text x="498.0" y="503.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">4-Tier Classification</text>
+<polygon points="498.0,546.0 576.0,590.0 498.0,634.0 420.0,590.0" fill="#e0e7ff" stroke="#4338ca" stroke-width="1.6"/>
+<text x="498.0" y="587.2" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">Min reached or</text>
+<text x="498.0" y="600.8" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">limit / cap hit?</text>
+<rect x="594.0" y="554.0" width="124.0" height="72.0" rx="8" ry="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"/>
+<text x="656.0" y="577.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">broaden_search</text>
+<text x="656.0" y="594.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Attempt 1: Variants</text>
+<text x="656.0" y="610.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Attempt 2: 60d Win.</text>
+<rect x="412.0" y="710.0" width="172.0" height="66.0" rx="8" ry="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"/>
+<text x="498.0" y="730.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">finalize_retrieval</text>
+<text x="498.0" y="747.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Reconcile Counts &amp;</text>
+<text x="498.0" y="763.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Retrieval Status</text>
+<polygon points="890.0,135.0 968.0,178.0 890.0,221.0 812.0,178.0" fill="#e0e7ff" stroke="#4338ca" stroke-width="1.6"/>
+<text x="890.0" y="175.2" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">Confirmed</text>
+<text x="890.0" y="188.8" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" fill="#0f172a">matches &gt; 0?</text>
+<rect x="790.0" y="290.0" width="200.0" height="64.0" rx="8" ry="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"/>
+<text x="890.0" y="309.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">prepare_analysis</text>
+<text x="890.0" y="326.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Truncate &amp; Pack Bounded</text>
+<text x="890.0" y="342.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Sequential Batches</text>
+<rect x="790.0" y="410.0" width="200.0" height="64.0" rx="8" ry="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
+<text x="890.0" y="429.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">analyse_postings</text>
+<text x="890.0" y="446.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Sequential LLM Skill</text>
+<text x="890.0" y="462.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Batch Extraction</text>
+<rect x="790.0" y="560.0" width="200.0" height="74.0" rx="8" ry="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"/>
+<text x="890.0" y="584.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">aggregate_market_metrics</text>
+<text x="890.0" y="601.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Demand, Compensation,</text>
+<text x="890.0" y="617.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Skill Union &amp; Confidence</text>
+<rect x="1092.0" y="150.0" width="216.0" height="68.0" rx="8" ry="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
+<text x="1200.0" y="171.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">generate_market_brief</text>
+<text x="1200.0" y="188.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">LLM Narrative or</text>
+<text x="1200.0" y="204.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Deterministic Fallback</text>
+<rect x="1092.0" y="284.0" width="216.0" height="68.0" rx="8" ry="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"/>
+<text x="1200.0" y="305.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">validate_report</text>
+<text x="1200.0" y="322.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">ID, Count &amp; Outlook Cap</text>
+<text x="1200.0" y="338.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Verification &amp; Redaction</text>
+<rect x="1092.0" y="418.0" width="216.0" height="68.0" rx="8" ry="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"/>
+<text x="1200.0" y="439.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="12.5" font-weight="700" fill="#0f172a">export_report</text>
+<text x="1200.0" y="456.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Assemble JSON &amp;</text>
+<text x="1200.0" y="472.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="400" fill="#475569">Markdown Artifacts</text>
+<rect x="1157.0" y="551.0" width="86.0" height="30.0" rx="15.0" ry="15.0" fill="#0f172a"/>
+<text x="1200.0" y="570.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">END</text>
+<path d="M 122.0 145.0 L 122.0 178.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 122.0 240.0 L 122.0 271.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="62.0" y="244.5" width="120.0" height="17.0" rx="3" fill="#ffffff" fill-opacity="0.96"/>
+<text x="122.0" y="257.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">route_after_intake</text>
+<path d="M 198.0 314.0 L 216.0 314.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="191.0" y="289.5" width="30.0" height="17.0" rx="3" fill="#ffffff" fill-opacity="0.96"/>
+<text x="206.0" y="302.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">Yes</text>
+<path d="M 276.0 278.0 L 276.0 209.0 L 206.0 209.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="216.0" y="221.5" width="120.0" height="17.0" rx="3" fill="#ffffff" fill-opacity="0.96"/>
+<text x="276.0" y="234.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">Same-thread resume</text>
+<path d="M 122.0 357.0 L 122.0 420.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="77.0" y="377.5" width="90.0" height="17.0" rx="3" fill="#ffffff" fill-opacity="0.96"/>
+<text x="122.0" y="390.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">Clear / Limit</text>
+<path d="M 122.0 482.0 L 122.0 517.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 122.0 599.0 L 122.0 671.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="56.0" y="623.5" width="132.0" height="17.0" rx="3" fill="#ffffff" fill-opacity="0.96"/>
+<text x="122.0" y="636.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">failed / needs_input</text>
+<path d="M 198.0 558.0 L 358.0 558.0 L 358.0 155.0 L 412.0 155.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="216.0" y="529.5" width="120.0" height="17.0" rx="3" fill="#ffffff" fill-opacity="0.96"/>
+<text x="276.0" y="542.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">requirements_ready</text>
+<path d="M 498.0 186.0 L 498.0 215.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 498.0 293.0 L 498.0 344.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="477.0" y="307.5" width="42.0" height="17.0" rx="3" fill="#ffffff" fill-opacity="0.96"/>
+<text x="498.0" y="320.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">Valid</text>
+<path d="M 426.0 254.0 L 384.0 254.0 L 384.0 743.0 L 412.0 743.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="351.0" y="411.0" width="66.0" height="30.0" rx="3" fill="#ffffff" fill-opacity="0.96"/>
+<text x="384.0" y="423.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">Invalid /</text>
+<text x="384.0" y="436.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">Failed</text>
+<path d="M 498.0 410.0 L 498.0 450.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 498.0 516.0 L 498.0 546.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 576.0 590.0 L 594.0 590.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="564.0" y="563.5" width="42.0" height="17.0" rx="3" fill="#ffffff" fill-opacity="0.96"/>
+<text x="585.0" y="576.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">Retry</text>
+<path d="M 656.0 554.0 L 656.0 377.0 L 584.0 377.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="608.0" y="443.5" width="96.0" height="17.0" rx="3" fill="#ffffff" fill-opacity="0.96"/>
+<text x="656.0" y="456.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">Max 2 attempts</text>
+<path d="M 498.0 634.0 L 498.0 710.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="444.0" y="661.5" width="108.0" height="17.0" rx="3" fill="#ffffff" fill-opacity="0.96"/>
+<text x="498.0" y="674.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">Sufficient / Cap</text>
+<path d="M 584.0 743.0 L 738.0 743.0 L 738.0 178.0 L 812.0 178.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="612.0" y="714.5" width="96.0" height="17.0" rx="3" fill="#ffffff" fill-opacity="0.96"/>
+<text x="660.0" y="727.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">Postings State</text>
+<path d="M 890.0 221.0 L 890.0 290.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="827.0" y="243.5" width="126.0" height="17.0" rx="3" fill="#ffffff" fill-opacity="0.96"/>
+<text x="890.0" y="256.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">Yes (confirmed &gt; 0)</text>
+<path d="M 890.0 354.0 L 890.0 410.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 890.0 474.0 L 890.0 560.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 968.0 178.0 L 1016.0 178.0 L 1016.0 597.0 L 990.0 597.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="971.0" y="241.0" width="90.0" height="30.0" rx="3" fill="#ffffff" fill-opacity="0.96"/>
+<text x="1016.0" y="253.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">No</text>
+<text x="1016.0" y="266.5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">(0 confirmed)</text>
+<path d="M 990.0 615.0 L 1052.0 615.0 L 1052.0 184.0 L 1092.0 184.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="1007.0" y="479.5" width="90.0" height="17.0" rx="3" fill="#ffffff" fill-opacity="0.96"/>
+<text x="1052.0" y="492.0" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" fill="#334155">MarketMetrics</text>
+<path d="M 1200.0 218.0 L 1200.0 284.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 1200.0 352.0 L 1200.0 418.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M 1200.0 486.0 L 1200.0 551.0" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arrow)"/>
+</svg>
