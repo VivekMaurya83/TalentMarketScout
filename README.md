@@ -34,9 +34,9 @@ Recruiting teams and hiring managers regularly need quick answers to practical m
 
 External providers (**Google Gemini** and **Adzuna**) never access application state or databases directly. Every external interaction passes through Python-controlled credential, schema, and budget wrappers inside the FastAPI single-worker backend:
 
-![System Architecture](assets/diagrams/system-architecture.svg)
+![System Architecture](assets/diagrams/system-architecture.png)
 
-Editable source: [system-architecture.mmd](assets/diagrams/system-architecture.mmd)
+Vector & editable sources: [system-architecture.svg](assets/diagrams/system-architecture.svg) | [system-architecture.mmd](assets/diagrams/system-architecture.mmd)
 
 **Separation of responsibilities**:
 - **LLM reasoning**: Requirement/ambiguity extraction (`intake_request`), role-title planning (`plan_search`), tool argument selection (`fetch_postings`), per-batch skill extraction from text (`analyse_postings`), and narrative synthesis (`generate_market_brief`).
@@ -48,9 +48,9 @@ Editable source: [system-architecture.mmd](assets/diagrams/system-architecture.m
 
 The compiled production graph in [`build_scout_graph()`](backend/app/agent/graph.py) uses a single sequential `ScoutState` (`TypedDict`) with deterministic conditional edges in [`routing.py`](backend/app/agent/routing.py):
 
-![LangGraph Workflow](assets/diagrams/langgraph-workflow.svg)
+![LangGraph Workflow](assets/diagrams/langgraph-workflow.png)
 
-Editable source: [langgraph-workflow.mmd](assets/diagrams/langgraph-workflow.mmd)
+Vector & editable sources: [langgraph-workflow.svg](assets/diagrams/langgraph-workflow.svg) | [langgraph-workflow.mmd](assets/diagrams/langgraph-workflow.mmd)
 
 *(Note: Optional future extensions such as a second search-plan approval pause, `Send`-based parallel batching, or `Store` preference memory are not part of the implemented graph.)*
 
@@ -91,7 +91,7 @@ Actual implementation excerpt from [`backend/app/agent/nodes/clarification.py`](
     }
 ```
 
-**Example (`samples/engineer_texas`)**: Submitting `"Engineer, Texas"` triggered round 1 clarification asking for the engineering specialty and target Texas city/statewide scope; resuming with `"Software Engineer, Austin, Texas."` updated requirements to `Software Engineer` in `Austin, Texas` (`us`, `USD`) while keeping `original_request: "Engineer, Texas"` intact. See the [Human-in-the-Loop Sequence Diagram](assets/diagrams/hitl-sequence.svg) ([Mermaid source](assets/diagrams/hitl-sequence.mmd)).
+**Example (`samples/engineer_texas`)**: Submitting `"Engineer, Texas"` triggered round 1 clarification asking for the engineering specialty and target Texas city/statewide scope; resuming with `"Software Engineer, Austin, Texas."` updated requirements to `Software Engineer` in `Austin, Texas` (`us`, `USD`) while keeping `original_request: "Engineer, Texas"` intact. See the [Human-in-the-Loop Sequence Diagram](assets/diagrams/hitl-sequence.png) ([SVG](assets/diagrams/hitl-sequence.svg) | [Mermaid source](assets/diagrams/hitl-sequence.mmd)).
 
 ---
 
@@ -198,11 +198,14 @@ Verified against [`backend/requirements.txt`](backend/requirements.txt) and [`fr
 TalentMarketScout/
 ├── assets/
 │   └── diagrams/
-│       ├── system-architecture.svg      # Rendered system architecture diagram
+│       ├── system-architecture.png      # High-DPI PNG system architecture diagram
+│       ├── system-architecture.svg      # Vector system architecture diagram
 │       ├── system-architecture.mmd      # Editable Mermaid source
-│       ├── langgraph-workflow.svg       # Rendered StateGraph workflow diagram
+│       ├── langgraph-workflow.png       # High-DPI PNG StateGraph workflow diagram
+│       ├── langgraph-workflow.svg       # Vector StateGraph workflow diagram
 │       ├── langgraph-workflow.mmd       # Editable Mermaid source
-│       ├── hitl-sequence.svg            # Rendered HITL interrupt/resume sequence
+│       ├── hitl-sequence.png            # High-DPI PNG HITL interrupt/resume sequence
+│       ├── hitl-sequence.svg            # Vector HITL interrupt/resume sequence
 │       └── hitl-sequence.mmd            # Editable Mermaid source
 ├── backend/
 │   ├── app/
@@ -434,6 +437,6 @@ Verification combines mocked unit/integration automation with live API and brows
 ## Additional Documentation
 
 - [One-Page Technical Write-Up](TECHNICAL_WRITEUP.md)
-- [System Architecture Diagram](assets/diagrams/system-architecture.svg) ([Mermaid source](assets/diagrams/system-architecture.mmd))
-- [LangGraph Workflow Diagram](assets/diagrams/langgraph-workflow.svg) ([Mermaid source](assets/diagrams/langgraph-workflow.mmd))
-- [Human-in-the-Loop Sequence Diagram](assets/diagrams/hitl-sequence.svg) ([Mermaid source](assets/diagrams/hitl-sequence.mmd))
+- [System Architecture Diagram](assets/diagrams/system-architecture.png) ([SVG](assets/diagrams/system-architecture.svg) | [Mermaid source](assets/diagrams/system-architecture.mmd))
+- [LangGraph Workflow Diagram](assets/diagrams/langgraph-workflow.png) ([SVG](assets/diagrams/langgraph-workflow.svg) | [Mermaid source](assets/diagrams/langgraph-workflow.mmd))
+- [Human-in-the-Loop Sequence Diagram](assets/diagrams/hitl-sequence.png) ([SVG](assets/diagrams/hitl-sequence.svg) | [Mermaid source](assets/diagrams/hitl-sequence.mmd))

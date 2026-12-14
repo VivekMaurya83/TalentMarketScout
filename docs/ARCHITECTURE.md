@@ -6,9 +6,9 @@ This document details the runtime architecture, compiled LangGraph workflow, typ
 
 ## 1. High-Level System Architecture
 
-![System Architecture](../assets/diagrams/system-architecture.svg)
+![System Architecture](../assets/diagrams/system-architecture.png)
 
-Editable source: [system-architecture.mmd](../assets/diagrams/system-architecture.mmd)
+Vector & editable sources: [system-architecture.svg](../assets/diagrams/system-architecture.svg) | [system-architecture.mmd](../assets/diagrams/system-architecture.mmd)
 
 ---
 
@@ -16,9 +16,9 @@ Editable source: [system-architecture.mmd](../assets/diagrams/system-architectur
 
 Defined in [`backend/app/agent/graph.py`](../backend/app/agent/graph.py) and [`backend/app/agent/routing.py`](../backend/app/agent/routing.py):
 
-![LangGraph Workflow](../assets/diagrams/langgraph-workflow.svg)
+![LangGraph Workflow](../assets/diagrams/langgraph-workflow.png)
 
-Editable source: [langgraph-workflow.mmd](../assets/diagrams/langgraph-workflow.mmd)
+Vector & editable sources: [langgraph-workflow.svg](../assets/diagrams/langgraph-workflow.svg) | [langgraph-workflow.mmd](../assets/diagrams/langgraph-workflow.mmd)
 
 Two partial sub-workflows are also exposed for isolated testing and CLI verification: `build_intake_graph()` (terminating after `finalize_intake`) and `build_retrieval_graph()` (terminating after `finalize_retrieval`).
 
@@ -41,9 +41,9 @@ All node inputs and updates flow sequentially through [`ScoutState`](../backend/
 
 ## 4. Native Human-in-the-Loop Execution Sequence
 
-![Human-in-the-Loop Sequence](../assets/diagrams/hitl-sequence.svg)
+![Human-in-the-Loop Sequence](../assets/diagrams/hitl-sequence.png)
 
-Editable source: [hitl-sequence.mmd](../assets/diagrams/hitl-sequence.mmd)
+Vector & editable sources: [hitl-sequence.svg](../assets/diagrams/hitl-sequence.svg) | [hitl-sequence.mmd](../assets/diagrams/hitl-sequence.mmd)
 
 ---
 
